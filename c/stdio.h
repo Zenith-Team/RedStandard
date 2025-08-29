@@ -271,8 +271,7 @@ int	fcloseall (void);
 #if __ISO_C_VISIBLE >= 1999
 int	snprintf (char *__restrict, size_t, const char *__restrict, ...)
                _ATTRIBUTE ((__format__ (__printf__, 3, 4)));
-int	vsnprintf (char *__restrict, size_t, const char *__restrict, __VALIST)
-               _ATTRIBUTE ((__format__ (__printf__, 3, 0)));
+int vsnprintf(char* buffer, size_t buf_size, const char* format, __builtin_va_list args);
 int	vfscanf (FILE *__restrict, const char *__restrict, __VALIST)
                _ATTRIBUTE ((__format__ (__scanf__, 2, 0)));
 int	vscanf (const char *, __VALIST)
