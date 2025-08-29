@@ -1,0 +1,25 @@
+#include <math.h>
+
+namespace std {
+
+    using ::floor;
+    using ::ceil;
+    using ::sqrt;
+    using ::fabs;
+    using ::sin;
+    using ::cos;
+    using ::tan;
+    using ::asin;
+    using ::acos;
+    using ::atan;
+    using ::atan2;
+    using ::exp;
+    using ::log;
+    using ::log2;
+    using ::log10;
+    using ::pow;
+    using ::fmod;
+    using ::modf;
+    using ::modff;
+
+}

@@ -1,0 +1,11 @@
+#include <string.h>
+
+namespace std {
+
+    using ::memcmp;
+    using ::memcpy;
+    using ::strcmp;
+    using ::strcpy;
+    using ::strlen;
+
+}
