@@ -212,29 +212,18 @@
 
 // Macro for noexcept, to support in mixed 03/0x mode.
 #ifndef _GLIBCXX_NOEXCEPT
-# if __cplusplus >= 201103L
-#  define _GLIBCXX_NOEXCEPT noexcept
-#  define _GLIBCXX_NOEXCEPT_IF(...) noexcept(__VA_ARGS__)
-#  define _GLIBCXX_USE_NOEXCEPT noexcept
-#  define _GLIBCXX_THROW(_EXC)
-# else
 #  define _GLIBCXX_NOEXCEPT
 #  define _GLIBCXX_NOEXCEPT_IF(...)
-#  define _GLIBCXX_USE_NOEXCEPT throw()
-#  define _GLIBCXX_THROW(_EXC) throw(_EXC)
-# endif
+#  define _GLIBCXX_USE_NOEXCEPT
+#  define _GLIBCXX_THROW(_EXC)
 #endif
 
 #ifndef _GLIBCXX_NOTHROW
-# define _GLIBCXX_NOTHROW _GLIBCXX_USE_NOEXCEPT
+# define _GLIBCXX_NOTHROW
 #endif
 
 #ifndef _GLIBCXX_THROW_OR_ABORT
-# if __cpp_exceptions
-#  define _GLIBCXX_THROW_OR_ABORT(_EXC) (throw (_EXC))
-# else
 #  define _GLIBCXX_THROW_OR_ABORT(_EXC) (__builtin_abort())
-# endif
 #endif
 
 #if __cpp_noexcept_function_type

@@ -24,7 +24,7 @@
 #if __GNUC_PREREQ (3, 3)
 #define _NOTHROW __attribute__ ((__nothrow__))
 #else
-#define _NOTHROW throw()
+#define _NOTHROW
 #endif
 #endif
 #else
