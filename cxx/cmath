@@ -1,25 +1,223 @@
+#ifndef _GLIBCXX_CMATH
+#define _GLIBCXX_CMATH 1
+
+#pragma GCC system_header
+
+#include <bits/c++config.h>
 #include <math.h>
 
 namespace std {
 
-    using ::floor;
-    using ::ceil;
-    using ::sqrt;
-    using ::fabs;
-    using ::sin;
-    using ::cos;
-    using ::tan;
-    using ::asin;
-    using ::acos;
-    using ::atan;
-    using ::atan2;
-    using ::exp;
-    using ::log;
-    using ::log2;
-    using ::log10;
-    using ::pow;
-    using ::fmod;
-    using ::modf;
-    using ::modff;
+    using ::signbit __attribute__((__using_if_exists__));
+    using ::fpclassify __attribute__((__using_if_exists__));
+    using ::isfinite __attribute__((__using_if_exists__));
+    using ::isinf __attribute__((__using_if_exists__));
+    using ::isnan __attribute__((__using_if_exists__));
+    using ::isnormal __attribute__((__using_if_exists__));
+    using ::isgreater __attribute__((__using_if_exists__));
+    using ::isgreaterequal __attribute__((__using_if_exists__));
+    using ::isless __attribute__((__using_if_exists__));
+    using ::islessequal __attribute__((__using_if_exists__));
+    using ::islessgreater __attribute__((__using_if_exists__));
+    using ::isunordered __attribute__((__using_if_exists__));
+    using ::isunordered __attribute__((__using_if_exists__));
+    
+    using ::float_t __attribute__((__using_if_exists__));
+    using ::double_t __attribute__((__using_if_exists__));
+    
+    using ::abs __attribute__((__using_if_exists__));
+    
+    using ::acos __attribute__((__using_if_exists__));
+    using ::acosf __attribute__((__using_if_exists__));
+    using ::asin __attribute__((__using_if_exists__));
+    using ::asinf __attribute__((__using_if_exists__));
+    using ::atan __attribute__((__using_if_exists__));
+    using ::atanf __attribute__((__using_if_exists__));
+    using ::atan2 __attribute__((__using_if_exists__));
+    using ::atan2f __attribute__((__using_if_exists__));
+    using ::ceil __attribute__((__using_if_exists__));
+    using ::ceilf __attribute__((__using_if_exists__));
+    using ::cos __attribute__((__using_if_exists__));
+    using ::cosf __attribute__((__using_if_exists__));
+    using ::cosh __attribute__((__using_if_exists__));
+    using ::coshf __attribute__((__using_if_exists__));
+    
+    using ::exp __attribute__((__using_if_exists__));
+    using ::expf __attribute__((__using_if_exists__));
+    
+    using ::fabs __attribute__((__using_if_exists__));
+    using ::fabsf __attribute__((__using_if_exists__));
+    using ::floor __attribute__((__using_if_exists__));
+    using ::floorf __attribute__((__using_if_exists__));
+    
+    using ::fmod __attribute__((__using_if_exists__));
+    using ::fmodf __attribute__((__using_if_exists__));
+    
+    using ::frexp __attribute__((__using_if_exists__));
+    using ::frexpf __attribute__((__using_if_exists__));
+    using ::ldexp __attribute__((__using_if_exists__));
+    using ::ldexpf __attribute__((__using_if_exists__));
+    
+    using ::log __attribute__((__using_if_exists__));
+    using ::logf __attribute__((__using_if_exists__));
+    
+    using ::log10 __attribute__((__using_if_exists__));
+    using ::log10f __attribute__((__using_if_exists__));
+    using ::modf __attribute__((__using_if_exists__));
+    using ::modff __attribute__((__using_if_exists__));
+    
+    using ::pow __attribute__((__using_if_exists__));
+    using ::powf __attribute__((__using_if_exists__));
+    
+    using ::sin __attribute__((__using_if_exists__));
+    using ::sinf __attribute__((__using_if_exists__));
+    using ::sinh __attribute__((__using_if_exists__));
+    using ::sinhf __attribute__((__using_if_exists__));
+    
+    using ::sqrt __attribute__((__using_if_exists__));
+    using ::sqrtf __attribute__((__using_if_exists__));
+    using ::tan __attribute__((__using_if_exists__));
+    using ::tanf __attribute__((__using_if_exists__));
+    
+    using ::tanh __attribute__((__using_if_exists__));
+    using ::tanhf __attribute__((__using_if_exists__));
+    
+    using ::acosh __attribute__((__using_if_exists__));
+    using ::acoshf __attribute__((__using_if_exists__));
+    using ::asinh __attribute__((__using_if_exists__));
+    using ::asinhf __attribute__((__using_if_exists__));
+    using ::atanh __attribute__((__using_if_exists__));
+    using ::atanhf __attribute__((__using_if_exists__));
+    using ::cbrt __attribute__((__using_if_exists__));
+    using ::cbrtf __attribute__((__using_if_exists__));
+    
+    using ::copysign __attribute__((__using_if_exists__));
+    using ::copysignf __attribute__((__using_if_exists__));
+    
+    using ::erf __attribute__((__using_if_exists__));
+    using ::erff __attribute__((__using_if_exists__));
+    using ::erfc __attribute__((__using_if_exists__));
+    using ::erfcf __attribute__((__using_if_exists__));
+    using ::exp2 __attribute__((__using_if_exists__));
+    using ::exp2f __attribute__((__using_if_exists__));
+    using ::expm1 __attribute__((__using_if_exists__));
+    using ::expm1f __attribute__((__using_if_exists__));
+    using ::fdim __attribute__((__using_if_exists__));
+    using ::fdimf __attribute__((__using_if_exists__));
+    using ::fmaf __attribute__((__using_if_exists__));
+    using ::fma __attribute__((__using_if_exists__));
+    using ::fmax __attribute__((__using_if_exists__));
+    using ::fmaxf __attribute__((__using_if_exists__));
+    using ::fmin __attribute__((__using_if_exists__));
+    using ::fminf __attribute__((__using_if_exists__));
+    using ::hypot __attribute__((__using_if_exists__));
+    using ::hypotf __attribute__((__using_if_exists__));
+    using ::ilogb __attribute__((__using_if_exists__));
+    using ::ilogbf __attribute__((__using_if_exists__));
+    using ::lgamma __attribute__((__using_if_exists__));
+    using ::lgammaf __attribute__((__using_if_exists__));
+    using ::llrint __attribute__((__using_if_exists__));
+    using ::llrintf __attribute__((__using_if_exists__));
+    using ::llround __attribute__((__using_if_exists__));
+    using ::llroundf __attribute__((__using_if_exists__));
+    using ::log1p __attribute__((__using_if_exists__));
+    using ::log1pf __attribute__((__using_if_exists__));
+    using ::log2 __attribute__((__using_if_exists__));
+    using ::log2f __attribute__((__using_if_exists__));
+    using ::logb __attribute__((__using_if_exists__));
+    using ::logbf __attribute__((__using_if_exists__));
+    using ::lrint __attribute__((__using_if_exists__));
+    using ::lrintf __attribute__((__using_if_exists__));
+    using ::lround __attribute__((__using_if_exists__));
+    using ::lroundf __attribute__((__using_if_exists__));
+    
+    using ::nan __attribute__((__using_if_exists__));
+    using ::nanf __attribute__((__using_if_exists__));
+    
+    using ::nearbyint __attribute__((__using_if_exists__));
+    using ::nearbyintf __attribute__((__using_if_exists__));
+    using ::nextafter __attribute__((__using_if_exists__));
+    using ::nextafterf __attribute__((__using_if_exists__));
+    using ::nexttoward __attribute__((__using_if_exists__));
+    using ::nexttowardf __attribute__((__using_if_exists__));
+    using ::remainder __attribute__((__using_if_exists__));
+    using ::remainderf __attribute__((__using_if_exists__));
+    using ::remquo __attribute__((__using_if_exists__));
+    using ::remquof __attribute__((__using_if_exists__));
+    using ::rint __attribute__((__using_if_exists__));
+    using ::rintf __attribute__((__using_if_exists__));
+    using ::round __attribute__((__using_if_exists__));
+    using ::roundf __attribute__((__using_if_exists__));
+    using ::scalbln __attribute__((__using_if_exists__));
+    using ::scalblnf __attribute__((__using_if_exists__));
+    using ::scalbn __attribute__((__using_if_exists__));
+    using ::scalbnf __attribute__((__using_if_exists__));
+    using ::tgamma __attribute__((__using_if_exists__));
+    using ::tgammaf __attribute__((__using_if_exists__));
+    using ::trunc __attribute__((__using_if_exists__));
+    using ::truncf __attribute__((__using_if_exists__));
+    
+    using ::acosl __attribute__((__using_if_exists__));
+    using ::asinl __attribute__((__using_if_exists__));
+    using ::atanl __attribute__((__using_if_exists__));
+    using ::atan2l __attribute__((__using_if_exists__));
+    using ::ceill __attribute__((__using_if_exists__));
+    using ::cosl __attribute__((__using_if_exists__));
+    using ::coshl __attribute__((__using_if_exists__));
+    using ::expl __attribute__((__using_if_exists__));
+    using ::fabsl __attribute__((__using_if_exists__));
+    using ::floorl __attribute__((__using_if_exists__));
+    using ::fmodl __attribute__((__using_if_exists__));
+    using ::frexpl __attribute__((__using_if_exists__));
+    using ::ldexpl __attribute__((__using_if_exists__));
+    using ::logl __attribute__((__using_if_exists__));
+    using ::log10l __attribute__((__using_if_exists__));
+    using ::modfl __attribute__((__using_if_exists__));
+    using ::powl __attribute__((__using_if_exists__));
+    using ::sinl __attribute__((__using_if_exists__));
+    using ::sinhl __attribute__((__using_if_exists__));
+    using ::sqrtl __attribute__((__using_if_exists__));
+    using ::tanl __attribute__((__using_if_exists__));
+    
+    using ::tanhl __attribute__((__using_if_exists__));
+    using ::acoshl __attribute__((__using_if_exists__));
+    using ::asinhl __attribute__((__using_if_exists__));
+    using ::atanhl __attribute__((__using_if_exists__));
+    using ::cbrtl __attribute__((__using_if_exists__));
+    
+    using ::copysignl __attribute__((__using_if_exists__));
+    
+    using ::erfl __attribute__((__using_if_exists__));
+    using ::erfcl __attribute__((__using_if_exists__));
+    using ::exp2l __attribute__((__using_if_exists__));
+    using ::expm1l __attribute__((__using_if_exists__));
+    using ::fdiml __attribute__((__using_if_exists__));
+    using ::fmal __attribute__((__using_if_exists__));
+    using ::fmaxl __attribute__((__using_if_exists__));
+    using ::fminl __attribute__((__using_if_exists__));
+    using ::hypotl __attribute__((__using_if_exists__));
+    using ::ilogbl __attribute__((__using_if_exists__));
+    using ::lgammal __attribute__((__using_if_exists__));
+    using ::llrintl __attribute__((__using_if_exists__));
+    using ::llroundl __attribute__((__using_if_exists__));
+    using ::log1pl __attribute__((__using_if_exists__));
+    using ::log2l __attribute__((__using_if_exists__));
+    using ::logbl __attribute__((__using_if_exists__));
+    using ::lrintl __attribute__((__using_if_exists__));
+    using ::lroundl __attribute__((__using_if_exists__));
+    using ::nanl __attribute__((__using_if_exists__));
+    using ::nearbyintl __attribute__((__using_if_exists__));
+    using ::nextafterl __attribute__((__using_if_exists__));
+    using ::nexttowardl __attribute__((__using_if_exists__));
+    using ::remainderl __attribute__((__using_if_exists__));
+    using ::remquol __attribute__((__using_if_exists__));
+    using ::rintl __attribute__((__using_if_exists__));
+    using ::roundl __attribute__((__using_if_exists__));
+    using ::scalblnl __attribute__((__using_if_exists__));
+    using ::scalbnl __attribute__((__using_if_exists__));
+    using ::tgammal __attribute__((__using_if_exists__));
+    using ::truncl __attribute__((__using_if_exists__));
 
 }
+
+#endif
