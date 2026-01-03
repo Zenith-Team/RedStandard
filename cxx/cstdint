@@ -1,146 +1,199 @@
-// <cstdint> -*- C++ -*-
-
-// Copyright (C) 2007-2024 Free Software Foundation, Inc.
+// -*- C++ -*-
+//===----------------------------------------------------------------------===//
 //
-// This file is part of the GNU ISO C++ Library.  This library is free
-// software; you can redistribute it and/or modify it under the
-// terms of the GNU General Public License as published by the
-// Free Software Foundation; either version 3, or (at your option)
-// any later version.
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
 
-// This library is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+#ifndef _LIBCPP_CSTDINT
+#define _LIBCPP_CSTDINT
 
-// Under Section 7 of GPL version 3, you are granted additional
-// permissions described in the GCC Runtime Library Exception, version
-// 3.1, as published by the Free Software Foundation.
+/*
+    cstdint synopsis
 
-// You should have received a copy of the GNU General Public License and
-// a copy of the GCC Runtime Library Exception along with this program;
-// see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
-// <http://www.gnu.org/licenses/>.
+Macros:
 
-/** @file include/cstdint
- *  This is a Standard C++ Library header.
- */
+    INT8_MIN
+    INT16_MIN
+    INT32_MIN
+    INT64_MIN
 
-#ifndef _GLIBCXX_CSTDINT
-#define _GLIBCXX_CSTDINT 1
+    INT8_MAX
+    INT16_MAX
+    INT32_MAX
+    INT64_MAX
 
-#pragma GCC system_header
+    UINT8_MAX
+    UINT16_MAX
+    UINT32_MAX
+    UINT64_MAX
 
-#if __cplusplus < 201103L
-# include <bits/c++0x_warning.h>
-#else
+    INT_LEAST8_MIN
+    INT_LEAST16_MIN
+    INT_LEAST32_MIN
+    INT_LEAST64_MIN
 
-#include <bits/c++config.h>
+    INT_LEAST8_MAX
+    INT_LEAST16_MAX
+    INT_LEAST32_MAX
+    INT_LEAST64_MAX
 
-#if ! _GLIBCXX_HOSTED && __has_include(<stdint-gcc.h>)
-// For --disable-hosted-libstdcxx we want GCC's own stdint-gcc.h header
-// even when -ffreestanding isn't used.
-# include <stdint-gcc.h>
-#elif __has_include(<stdint.h>)
-# include <stdint.h>
-#endif
+    UINT_LEAST8_MAX
+    UINT_LEAST16_MAX
+    UINT_LEAST32_MAX
+    UINT_LEAST64_MAX
+
+    INT_FAST8_MIN
+    INT_FAST16_MIN
+    INT_FAST32_MIN
+    INT_FAST64_MIN
+
+    INT_FAST8_MAX
+    INT_FAST16_MAX
+    INT_FAST32_MAX
+    INT_FAST64_MAX
+
+    UINT_FAST8_MAX
+    UINT_FAST16_MAX
+    UINT_FAST32_MAX
+    UINT_FAST64_MAX
+
+    INTPTR_MIN
+    INTPTR_MAX
+    UINTPTR_MAX
+
+    INTMAX_MIN
+    INTMAX_MAX
+
+    UINTMAX_MAX
+
+    PTRDIFF_MIN
+    PTRDIFF_MAX
+
+    SIG_ATOMIC_MIN
+    SIG_ATOMIC_MAX
+
+    SIZE_MAX
+
+    WCHAR_MIN
+    WCHAR_MAX
+
+    WINT_MIN
+    WINT_MAX
+
+    INT8_C(value)
+    INT16_C(value)
+    INT32_C(value)
+    INT64_C(value)
+
+    UINT8_C(value)
+    UINT16_C(value)
+    UINT32_C(value)
+    UINT64_C(value)
+
+    INTMAX_C(value)
+    UINTMAX_C(value)
 
 namespace std
 {
-#ifdef _GLIBCXX_USE_C99_STDINT
-  using ::int8_t;
-  using ::int16_t;
-  using ::int32_t;
-  using ::int64_t;
 
-  using ::int_fast8_t;
-  using ::int_fast16_t;
-  using ::int_fast32_t;
-  using ::int_fast64_t;
+Types:
 
-  using ::int_least8_t;
-  using ::int_least16_t;
-  using ::int_least32_t;
-  using ::int_least64_t;
+    int8_t
+    int16_t
+    int32_t
+    int64_t
 
-  using ::intmax_t;
-  using ::intptr_t;
-  
-  using ::uint8_t;
-  using ::uint16_t;
-  using ::uint32_t;
-  using ::uint64_t;
+    uint8_t
+    uint16_t
+    uint32_t
+    uint64_t
 
-  using ::uint_fast8_t;
-  using ::uint_fast16_t;
-  using ::uint_fast32_t;
-  using ::uint_fast64_t;
+    int_least8_t
+    int_least16_t
+    int_least32_t
+    int_least64_t
 
-  using ::uint_least8_t;
-  using ::uint_least16_t;
-  using ::uint_least32_t;
-  using ::uint_least64_t;
+    uint_least8_t
+    uint_least16_t
+    uint_least32_t
+    uint_least64_t
 
-  using ::uintmax_t;
-  using ::uintptr_t;
-#else // !_GLIBCXX_USE_C99_STDINT
+    int_fast8_t
+    int_fast16_t
+    int_fast32_t
+    int_fast64_t
 
-  using intmax_t = __INTMAX_TYPE__;
-  using uintmax_t = __UINTMAX_TYPE__;
+    uint_fast8_t
+    uint_fast16_t
+    uint_fast32_t
+    uint_fast64_t
 
-#ifdef __INT8_TYPE__
-  using int8_t = __INT8_TYPE__;
-#endif
-#ifdef __INT16_TYPE__
-  using int16_t = __INT16_TYPE__;
-#endif
-#ifdef __INT32_TYPE__
-  using int32_t = __INT32_TYPE__;
-#endif
-#ifdef __INT64_TYPE__
-  using int64_t = __INT64_TYPE__;
-#endif
+    intptr_t
+    uintptr_t
 
-  using int_least8_t = __INT_LEAST8_TYPE__;
-  using int_least16_t = __INT_LEAST16_TYPE__;
-  using int_least32_t = __INT_LEAST32_TYPE__;
-  using int_least64_t = __INT_LEAST64_TYPE__;
-  using int_fast8_t = __INT_FAST8_TYPE__;
-  using int_fast16_t = __INT_FAST16_TYPE__;
-  using int_fast32_t = __INT_FAST32_TYPE__;
-  using int_fast64_t = __INT_FAST64_TYPE__;
+    intmax_t
+    uintmax_t
 
-#ifdef __INTPTR_TYPE__
-  using intptr_t = __INTPTR_TYPE__;
+}  // std
+*/
+
+#include <__config>
+
+#include <stdint.h>
+
+#ifndef _LIBCPP_STDINT_H
+#   error <cstdint> tried including <stdint.h> but didn't find libc++'s <stdint.h> header. \
+          This usually means that your header search paths are not configured properly. \
+          The header search paths should contain the C++ Standard Library headers before \
+          any C Standard Library, and you are probably using compiler flags that make that \
+          not be the case.
 #endif
 
-#ifdef __UINT8_TYPE__
-  using uint8_t = __UINT8_TYPE__;
-#endif
-#ifdef __UINT16_TYPE__
-  using uint16_t = __UINT16_TYPE__;
-#endif
-#ifdef __UINT32_TYPE__
-  using uint32_t = __UINT32_TYPE__;
-#endif
-#ifdef __UINT64_TYPE__
-  using uint64_t = __UINT64_TYPE__;
-#endif
-  using uint_least8_t = __UINT_LEAST8_TYPE__;
-  using uint_least16_t = __UINT_LEAST16_TYPE__;
-  using uint_least32_t = __UINT_LEAST32_TYPE__;
-  using uint_least64_t = __UINT_LEAST64_TYPE__;
-  using uint_fast8_t = __UINT_FAST8_TYPE__;
-  using uint_fast16_t = __UINT_FAST16_TYPE__;
-  using uint_fast32_t = __UINT_FAST32_TYPE__;
-  using uint_fast64_t = __UINT_FAST64_TYPE__;
-#ifdef __UINTPTR_TYPE__
-  using uintptr_t = __UINTPTR_TYPE__;
+#if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+#  pragma GCC system_header
 #endif
 
-#endif // _GLIBCXX_USE_C99_STDINT
-} // namespace std
+_LIBCPP_BEGIN_NAMESPACE_STD
 
-#endif // C++11
+using ::int8_t _LIBCPP_USING_IF_EXISTS;
+using ::int16_t _LIBCPP_USING_IF_EXISTS;
+using ::int32_t _LIBCPP_USING_IF_EXISTS;
+using ::int64_t _LIBCPP_USING_IF_EXISTS;
 
-#endif // _GLIBCXX_CSTDINT
+using ::uint8_t _LIBCPP_USING_IF_EXISTS;
+using ::uint16_t _LIBCPP_USING_IF_EXISTS;
+using ::uint32_t _LIBCPP_USING_IF_EXISTS;
+using ::uint64_t _LIBCPP_USING_IF_EXISTS;
+
+using ::int_least8_t _LIBCPP_USING_IF_EXISTS;
+using ::int_least16_t _LIBCPP_USING_IF_EXISTS;
+using ::int_least32_t _LIBCPP_USING_IF_EXISTS;
+using ::int_least64_t _LIBCPP_USING_IF_EXISTS;
+
+using ::uint_least8_t _LIBCPP_USING_IF_EXISTS;
+using ::uint_least16_t _LIBCPP_USING_IF_EXISTS;
+using ::uint_least32_t _LIBCPP_USING_IF_EXISTS;
+using ::uint_least64_t _LIBCPP_USING_IF_EXISTS;
+
+using ::int_fast8_t _LIBCPP_USING_IF_EXISTS;
+using ::int_fast16_t _LIBCPP_USING_IF_EXISTS;
+using ::int_fast32_t _LIBCPP_USING_IF_EXISTS;
+using ::int_fast64_t _LIBCPP_USING_IF_EXISTS;
+
+using ::uint_fast8_t _LIBCPP_USING_IF_EXISTS;
+using ::uint_fast16_t _LIBCPP_USING_IF_EXISTS;
+using ::uint_fast32_t _LIBCPP_USING_IF_EXISTS;
+using ::uint_fast64_t _LIBCPP_USING_IF_EXISTS;
+
+using ::intptr_t _LIBCPP_USING_IF_EXISTS;
+using ::uintptr_t _LIBCPP_USING_IF_EXISTS;
+
+using ::intmax_t _LIBCPP_USING_IF_EXISTS;
+using ::uintmax_t _LIBCPP_USING_IF_EXISTS;
+
+_LIBCPP_END_NAMESPACE_STD
+
+#endif // _LIBCPP_CSTDINT

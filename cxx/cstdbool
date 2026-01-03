@@ -1,44 +1,31 @@
-// <cstdbool> -*- C++ -*-
-
-// Copyright (C) 2007-2024 Free Software Foundation, Inc.
+// -*- C++ -*-
+//===----------------------------------------------------------------------===//
 //
-// This file is part of the GNU ISO C++ Library.  This library is free
-// software; you can redistribute it and/or modify it under the
-// terms of the GNU General Public License as published by the
-// Free Software Foundation; either version 3, or (at your option)
-// any later version.
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
 
-// This library is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+#ifndef _LIBCPP_CSTDBOOL
+#define _LIBCPP_CSTDBOOL
 
-// Under Section 7 of GPL version 3, you are granted additional
-// permissions described in the GCC Runtime Library Exception, version
-// 3.1, as published by the Free Software Foundation.
+/*
+    cstdbool synopsis
 
-// You should have received a copy of the GNU General Public License and
-// a copy of the GCC Runtime Library Exception along with this program;
-// see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
-// <http://www.gnu.org/licenses/>.
+Macros:
 
-/** @file include/cstdbool
- *  This is a Standard C++ Library header.
- */
+    __bool_true_false_are_defined
 
-#pragma GCC system_header
+*/
 
-#ifndef _GLIBCXX_CSTDBOOL
-#define _GLIBCXX_CSTDBOOL 1
+#include <__config>
 
-#if __cplusplus < 201103L
-#  include <bits/c++0x_warning.h>
-#else
-#  include <bits/c++config.h>
-#  if _GLIBCXX_HAVE_STDBOOL_H
-#    include <stdbool.h>
-#  endif
+#if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+#  pragma GCC system_header
 #endif
 
-#endif 
+#undef __bool_true_false_are_defined
+#define __bool_true_false_are_defined 1
 
+#endif // _LIBCPP_CSTDBOOL

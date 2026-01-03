@@ -1,1746 +1,969 @@
-// <bitset> -*- C++ -*-
-
-// Copyright (C) 2001-2024 Free Software Foundation, Inc.
+// -*- C++ -*-
+//===----------------------------------------------------------------------===//
 //
-// This file is part of the GNU ISO C++ Library.  This library is free
-// software; you can redistribute it and/or modify it under the
-// terms of the GNU General Public License as published by the
-// Free Software Foundation; either version 3, or (at your option)
-// any later version.
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
 
-// This library is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+#ifndef _LIBCPP_BITSET
+#define _LIBCPP_BITSET
 
-// Under Section 7 of GPL version 3, you are granted additional
-// permissions described in the GCC Runtime Library Exception, version
-// 3.1, as published by the Free Software Foundation.
-
-// You should have received a copy of the GNU General Public License and
-// a copy of the GCC Runtime Library Exception along with this program;
-// see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
-// <http://www.gnu.org/licenses/>.
+// clang-format off
 
 /*
- * Copyright (c) 1998
- * Silicon Graphics Computer Systems, Inc.
- *
- * Permission to use, copy, modify, distribute and sell this software
- * and its documentation for any purpose is hereby granted without fee,
- * provided that the above copyright notice appear in all copies and
- * that both that copyright notice and this permission notice appear
- * in supporting documentation.  Silicon Graphics makes no
- * representations about the suitability of this software for any
- * purpose.  It is provided "as is" without express or implied warranty.
- */
+    bitset synopsis
 
-/** @file include/bitset
- *  This is a Standard C++ Library header.
- */
-
-#ifndef _GLIBCXX_BITSET
-#define _GLIBCXX_BITSET 1
-
-#pragma GCC system_header
-
-#include <bits/functexcept.h>   // For invalid_argument, out_of_range,
-                                // overflow_error
-#include <bits/stl_algobase.h>  // For std::fill
-
-#if _GLIBCXX_HOSTED
-# include <string>
-# include <iosfwd>
-# include <bits/cxxabi_forced.h>
-#endif
-
-#if __cplusplus >= 201103L
-# include <bits/functional_hash.h>
-#endif
-
-#define __glibcxx_want_constexpr_bitset
-#include <bits/version.h>
-
-#define _GLIBCXX_BITSET_BITS_PER_WORD  (__CHAR_BIT__ * __SIZEOF_LONG__)
-#define _GLIBCXX_BITSET_WORDS(__n) \
-  ((__n) / _GLIBCXX_BITSET_BITS_PER_WORD + \
-   ((__n) % _GLIBCXX_BITSET_BITS_PER_WORD == 0 ? 0 : 1))
-
-#define _GLIBCXX_BITSET_BITS_PER_ULL (__CHAR_BIT__ * __SIZEOF_LONG_LONG__)
-
-namespace std _GLIBCXX_VISIBILITY(default)
+namespace std
 {
-_GLIBCXX_BEGIN_NAMESPACE_CONTAINER
 
-  /**
-   *  Base class, general case.  It is a class invariant that _Nw will be
-   *  nonnegative.
-   *
-   *  See documentation for bitset.
-  */
-  template<size_t _Nw>
-    struct _Base_bitset
+namespace std {
+
+template <size_t N>
+class bitset
+{
+public:
+    // bit reference:
+    class reference
     {
-      typedef unsigned long _WordT;
-
-      /// 0 is the least significant word.
-      _WordT 		_M_w[_Nw];
-
-      _GLIBCXX_CONSTEXPR _Base_bitset() _GLIBCXX_NOEXCEPT
-      : _M_w() { }
-
-#if __cplusplus >= 201103L
-      constexpr _Base_bitset(unsigned long long __val) noexcept
-      : _M_w{ _WordT(__val)
-#if __SIZEOF_LONG_LONG__ > __SIZEOF_LONG__
-	       , _WordT(__val >> _GLIBCXX_BITSET_BITS_PER_WORD)
-#endif
-       } { }
-#else
-      _Base_bitset(unsigned long __val)
-      : _M_w()
-      { _M_w[0] = __val; }
-#endif
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichword(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return __pos / _GLIBCXX_BITSET_BITS_PER_WORD; }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichbyte(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return (__pos % _GLIBCXX_BITSET_BITS_PER_WORD) / __CHAR_BIT__; }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichbit(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return __pos % _GLIBCXX_BITSET_BITS_PER_WORD; }
-
-      static _GLIBCXX_CONSTEXPR _WordT
-      _S_maskbit(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return (static_cast<_WordT>(1)) << _S_whichbit(__pos); }
-
-      _GLIBCXX14_CONSTEXPR _WordT&
-      _M_getword(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return _M_w[_S_whichword(__pos)]; }
-
-      _GLIBCXX_CONSTEXPR _WordT
-      _M_getword(size_t __pos) const _GLIBCXX_NOEXCEPT
-      { return _M_w[_S_whichword(__pos)]; }
-
-#if __cplusplus >= 201103L
-      constexpr const _WordT*
-      _M_getdata() const noexcept
-      { return _M_w; }
-#endif
-
-      _GLIBCXX23_CONSTEXPR _WordT&
-      _M_hiword() _GLIBCXX_NOEXCEPT
-      { return _M_w[_Nw - 1]; }
-
-      _GLIBCXX_CONSTEXPR _WordT
-      _M_hiword() const _GLIBCXX_NOEXCEPT
-      { return _M_w[_Nw - 1]; }
-
-      _GLIBCXX23_CONSTEXPR void
-      _M_do_and(const _Base_bitset<_Nw>& __x) _GLIBCXX_NOEXCEPT
-      {
-	for (size_t __i = 0; __i < _Nw; __i++)
-	  _M_w[__i] &= __x._M_w[__i];
-      }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_or(const _Base_bitset<_Nw>& __x) _GLIBCXX_NOEXCEPT
-      {
-	for (size_t __i = 0; __i < _Nw; __i++)
-	  _M_w[__i] |= __x._M_w[__i];
-      }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_xor(const _Base_bitset<_Nw>& __x) _GLIBCXX_NOEXCEPT
-      {
-	for (size_t __i = 0; __i < _Nw; __i++)
-	  _M_w[__i] ^= __x._M_w[__i];
-      }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_left_shift(size_t __shift) _GLIBCXX_NOEXCEPT;
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_right_shift(size_t __shift) _GLIBCXX_NOEXCEPT;
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_flip() _GLIBCXX_NOEXCEPT
-      {
-	for (size_t __i = 0; __i < _Nw; __i++)
-	  _M_w[__i] = ~_M_w[__i];
-      }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_set() _GLIBCXX_NOEXCEPT
-      {
-#if __cplusplus >= 201402L
-	if (__builtin_is_constant_evaluated())
-	  {
-	    for (_WordT& __w : _M_w)
-	      __w = ~static_cast<_WordT>(0);;
-	    return;
-	  }
-#endif
-	__builtin_memset(_M_w, 0xFF, _Nw * sizeof(_WordT));
-      }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_reset() _GLIBCXX_NOEXCEPT
-      {
-#if __cplusplus >= 201402L
-	if (__builtin_is_constant_evaluated())
-	  {
-	    for (_WordT& __w : _M_w)
-	      __w = 0;
-	    return;
-	  }
-#endif
-	__builtin_memset(_M_w, 0, _Nw * sizeof(_WordT));
-      }
-
-      _GLIBCXX14_CONSTEXPR bool
-      _M_is_equal(const _Base_bitset<_Nw>& __x) const _GLIBCXX_NOEXCEPT
-      {
-	for (size_t __i = 0; __i < _Nw; ++__i)
-	  if (_M_w[__i] != __x._M_w[__i])
-	    return false;
-	return true;
-      }
-
-      template<size_t _Nb>
-        _GLIBCXX14_CONSTEXPR bool
-        _M_are_all() const _GLIBCXX_NOEXCEPT
-        {
-	  for (size_t __i = 0; __i < _Nw - 1; __i++)
-	    if (_M_w[__i] != ~static_cast<_WordT>(0))
-	      return false;
-	  return _M_hiword() == (~static_cast<_WordT>(0)
-				 >> (_Nw * _GLIBCXX_BITSET_BITS_PER_WORD
-				     - _Nb));
-	}
-
-      _GLIBCXX14_CONSTEXPR bool
-      _M_is_any() const _GLIBCXX_NOEXCEPT
-      {
-	for (size_t __i = 0; __i < _Nw; __i++)
-	  if (_M_w[__i] != static_cast<_WordT>(0))
-	    return true;
-	return false;
-      }
-
-      _GLIBCXX14_CONSTEXPR size_t
-      _M_do_count() const _GLIBCXX_NOEXCEPT
-      {
-	size_t __result = 0;
-	for (size_t __i = 0; __i < _Nw; __i++)
-	  __result += __builtin_popcountl(_M_w[__i]);
-	return __result;
-      }
-
-      _GLIBCXX14_CONSTEXPR unsigned long
-      _M_do_to_ulong() const;
-
-#if __cplusplus >= 201103L
-      _GLIBCXX14_CONSTEXPR unsigned long long
-      _M_do_to_ullong() const;
-#endif
-
-      // find first "on" bit
-      _GLIBCXX14_CONSTEXPR size_t
-      _M_do_find_first(size_t) const _GLIBCXX_NOEXCEPT;
-
-      // find the next "on" bit that follows "prev"
-      _GLIBCXX14_CONSTEXPR size_t
-      _M_do_find_next(size_t, size_t) const _GLIBCXX_NOEXCEPT;
-    };
-
-  // Definitions of non-inline functions from _Base_bitset.
-  template<size_t _Nw>
-    _GLIBCXX14_CONSTEXPR void
-    _Base_bitset<_Nw>::_M_do_left_shift(size_t __shift) _GLIBCXX_NOEXCEPT
-    {
-      if (__builtin_expect(__shift != 0, 1))
-	{
-	  const size_t __wshift = __shift / _GLIBCXX_BITSET_BITS_PER_WORD;
-	  const size_t __offset = __shift % _GLIBCXX_BITSET_BITS_PER_WORD;
-
-	  if (__offset == 0)
-	    for (size_t __n = _Nw - 1; __n >= __wshift; --__n)
-	      _M_w[__n] = _M_w[__n - __wshift];
-	  else
-	    {
-	      const size_t __sub_offset = (_GLIBCXX_BITSET_BITS_PER_WORD
-					   - __offset);
-	      for (size_t __n = _Nw - 1; __n > __wshift; --__n)
-		_M_w[__n] = ((_M_w[__n - __wshift] << __offset)
-			     | (_M_w[__n - __wshift - 1] >> __sub_offset));
-	      _M_w[__wshift] = _M_w[0] << __offset;
-	    }
-
-	  std::fill(_M_w + 0, _M_w + __wshift, static_cast<_WordT>(0));
-	}
-    }
-
-  template<size_t _Nw>
-    _GLIBCXX14_CONSTEXPR void
-    _Base_bitset<_Nw>::_M_do_right_shift(size_t __shift) _GLIBCXX_NOEXCEPT
-    {
-      if (__builtin_expect(__shift != 0, 1))
-	{
-	  const size_t __wshift = __shift / _GLIBCXX_BITSET_BITS_PER_WORD;
-	  const size_t __offset = __shift % _GLIBCXX_BITSET_BITS_PER_WORD;
-	  const size_t __limit = _Nw - __wshift - 1;
-
-	  if (__offset == 0)
-	    for (size_t __n = 0; __n <= __limit; ++__n)
-	      _M_w[__n] = _M_w[__n + __wshift];
-	  else
-	    {
-	      const size_t __sub_offset = (_GLIBCXX_BITSET_BITS_PER_WORD
-					   - __offset);
-	      for (size_t __n = 0; __n < __limit; ++__n)
-		_M_w[__n] = ((_M_w[__n + __wshift] >> __offset)
-			     | (_M_w[__n + __wshift + 1] << __sub_offset));
-	      _M_w[__limit] = _M_w[_Nw-1] >> __offset;
-	    }
-
-	  std::fill(_M_w + __limit + 1, _M_w + _Nw, static_cast<_WordT>(0));
-	}
-    }
-
-  template<size_t _Nw>
-    _GLIBCXX14_CONSTEXPR unsigned long
-    _Base_bitset<_Nw>::_M_do_to_ulong() const
-    {
-      for (size_t __i = 1; __i < _Nw; ++__i)
-	if (_M_w[__i])
-	  __throw_overflow_error(__N("_Base_bitset::_M_do_to_ulong"));
-      return _M_w[0];
-    }
-
-#if __cplusplus >= 201103L
-  template<size_t _Nw>
-    _GLIBCXX14_CONSTEXPR unsigned long long
-    _Base_bitset<_Nw>::_M_do_to_ullong() const
-    {
-#if __SIZEOF_LONG_LONG__ == __SIZEOF_LONG__
-      return _M_do_to_ulong();
-#else
-      for (size_t __i = 2; __i < _Nw; ++__i)
-	if (_M_w[__i])
-	  __throw_overflow_error(__N("_Base_bitset::_M_do_to_ullong"));
-
-      return _M_w[0] + (static_cast<unsigned long long>(_M_w[1])
-			  << _GLIBCXX_BITSET_BITS_PER_WORD);
-#endif
-    }
-#endif // C++11
-
-  template<size_t _Nw>
-    _GLIBCXX14_CONSTEXPR size_t
-    _Base_bitset<_Nw>::
-    _M_do_find_first(size_t __not_found) const _GLIBCXX_NOEXCEPT
-    {
-      for (size_t __i = 0; __i < _Nw; __i++)
-	{
-	  _WordT __thisword = _M_w[__i];
-	  if (__thisword != static_cast<_WordT>(0))
-	    return (__i * _GLIBCXX_BITSET_BITS_PER_WORD
-		    + __builtin_ctzl(__thisword));
-	}
-      // not found, so return an indication of failure.
-      return __not_found;
-    }
-
-  template<size_t _Nw>
-    _GLIBCXX14_CONSTEXPR size_t
-    _Base_bitset<_Nw>::
-    _M_do_find_next(size_t __prev, size_t __not_found) const _GLIBCXX_NOEXCEPT
-    {
-      // make bound inclusive
-      ++__prev;
-
-      // check out of bounds
-      if (__prev >= _Nw * _GLIBCXX_BITSET_BITS_PER_WORD)
-	return __not_found;
-
-      // search first word
-      size_t __i = _S_whichword(__prev);
-      _WordT __thisword = _M_w[__i];
-
-      // mask off bits below bound
-      __thisword &= (~static_cast<_WordT>(0)) << _S_whichbit(__prev);
-
-      if (__thisword != static_cast<_WordT>(0))
-	return (__i * _GLIBCXX_BITSET_BITS_PER_WORD
-		+ __builtin_ctzl(__thisword));
-
-      // check subsequent words
-      __i++;
-      for (; __i < _Nw; __i++)
-	{
-	  __thisword = _M_w[__i];
-	  if (__thisword != static_cast<_WordT>(0))
-	    return (__i * _GLIBCXX_BITSET_BITS_PER_WORD
-		    + __builtin_ctzl(__thisword));
-	}
-      // not found, so return an indication of failure.
-      return __not_found;
-    } // end _M_do_find_next
-
-  /**
-   *  Base class, specialization for a single word.
-   *
-   *  See documentation for bitset.
-  */
-  template<>
-    struct _Base_bitset<1>
-    {
-      typedef unsigned long _WordT;
-      _WordT _M_w;
-
-      _GLIBCXX_CONSTEXPR _Base_bitset() _GLIBCXX_NOEXCEPT
-      : _M_w(0)
-      { }
-
-#if __cplusplus >= 201103L
-      constexpr _Base_bitset(unsigned long long __val) noexcept
-#else
-      _Base_bitset(unsigned long __val)
-#endif
-      : _M_w(__val)
-      { }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichword(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return __pos / _GLIBCXX_BITSET_BITS_PER_WORD; }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichbyte(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return (__pos % _GLIBCXX_BITSET_BITS_PER_WORD) / __CHAR_BIT__; }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichbit(size_t __pos) _GLIBCXX_NOEXCEPT
-      {  return __pos % _GLIBCXX_BITSET_BITS_PER_WORD; }
-
-      static _GLIBCXX_CONSTEXPR _WordT
-      _S_maskbit(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return (static_cast<_WordT>(1)) << _S_whichbit(__pos); }
-
-      _GLIBCXX14_CONSTEXPR _WordT&
-      _M_getword(size_t) _GLIBCXX_NOEXCEPT
-      { return _M_w; }
-
-      _GLIBCXX_CONSTEXPR _WordT
-      _M_getword(size_t) const _GLIBCXX_NOEXCEPT
-      { return _M_w; }
-
-#if __cplusplus >= 201103L
-      constexpr const _WordT*
-      _M_getdata() const noexcept
-      { return &_M_w; }
-#endif
-
-      _GLIBCXX14_CONSTEXPR _WordT&
-      _M_hiword() _GLIBCXX_NOEXCEPT
-      { return _M_w; }
-
-      _GLIBCXX_CONSTEXPR _WordT
-      _M_hiword() const _GLIBCXX_NOEXCEPT
-      { return _M_w; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_and(const _Base_bitset<1>& __x) _GLIBCXX_NOEXCEPT
-      { _M_w &= __x._M_w; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_or(const _Base_bitset<1>& __x) _GLIBCXX_NOEXCEPT
-      { _M_w |= __x._M_w; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_xor(const _Base_bitset<1>& __x) _GLIBCXX_NOEXCEPT
-      { _M_w ^= __x._M_w; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_left_shift(size_t __shift) _GLIBCXX_NOEXCEPT
-      { _M_w <<= __shift; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_right_shift(size_t __shift) _GLIBCXX_NOEXCEPT
-      { _M_w >>= __shift; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_flip() _GLIBCXX_NOEXCEPT
-      { _M_w = ~_M_w; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_set() _GLIBCXX_NOEXCEPT
-      { _M_w = ~static_cast<_WordT>(0); }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_reset() _GLIBCXX_NOEXCEPT
-      { _M_w = 0; }
-
-      _GLIBCXX14_CONSTEXPR bool
-      _M_is_equal(const _Base_bitset<1>& __x) const _GLIBCXX_NOEXCEPT
-      { return _M_w == __x._M_w; }
-
-      template<size_t _Nb>
-        _GLIBCXX14_CONSTEXPR bool
-        _M_are_all() const _GLIBCXX_NOEXCEPT
-        { return _M_w == (~static_cast<_WordT>(0)
-			  >> (_GLIBCXX_BITSET_BITS_PER_WORD - _Nb)); }
-
-      _GLIBCXX14_CONSTEXPR bool
-      _M_is_any() const _GLIBCXX_NOEXCEPT
-      { return _M_w != 0; }
-
-      _GLIBCXX14_CONSTEXPR size_t
-      _M_do_count() const _GLIBCXX_NOEXCEPT
-      { return __builtin_popcountl(_M_w); }
-
-      _GLIBCXX14_CONSTEXPR unsigned long
-      _M_do_to_ulong() const _GLIBCXX_NOEXCEPT
-      { return _M_w; }
-
-#if __cplusplus >= 201103L
-      constexpr unsigned long long
-      _M_do_to_ullong() const noexcept
-      { return _M_w; }
-#endif
-
-      _GLIBCXX14_CONSTEXPR size_t
-      _M_do_find_first(size_t __not_found) const _GLIBCXX_NOEXCEPT
-      {
-        if (_M_w != 0)
-          return __builtin_ctzl(_M_w);
-        else
-          return __not_found;
-      }
-
-      // find the next "on" bit that follows "prev"
-      _GLIBCXX14_CONSTEXPR size_t
-      _M_do_find_next(size_t __prev, size_t __not_found) const
-	_GLIBCXX_NOEXCEPT
-      {
-	++__prev;
-	if (__prev >= ((size_t) _GLIBCXX_BITSET_BITS_PER_WORD))
-	  return __not_found;
-
-	_WordT __x = _M_w >> __prev;
-	if (__x != 0)
-	  return __builtin_ctzl(__x) + __prev;
-	else
-	  return __not_found;
-      }
-    };
-
-  /**
-   *  Base class, specialization for no storage (zero-length %bitset).
-   *
-   *  See documentation for bitset.
-  */
-  template<>
-    struct _Base_bitset<0>
-    {
-      typedef unsigned long _WordT;
-
-      _GLIBCXX_CONSTEXPR _Base_bitset() _GLIBCXX_NOEXCEPT
-      { }
-
-#if __cplusplus >= 201103L
-      constexpr _Base_bitset(unsigned long long) noexcept
-#else
-      _Base_bitset(unsigned long)
-#endif
-      { }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichword(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return __pos / _GLIBCXX_BITSET_BITS_PER_WORD; }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichbyte(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return (__pos % _GLIBCXX_BITSET_BITS_PER_WORD) / __CHAR_BIT__; }
-
-      static _GLIBCXX_CONSTEXPR size_t
-      _S_whichbit(size_t __pos) _GLIBCXX_NOEXCEPT
-      {  return __pos % _GLIBCXX_BITSET_BITS_PER_WORD; }
-
-      static _GLIBCXX_CONSTEXPR _WordT
-      _S_maskbit(size_t __pos) _GLIBCXX_NOEXCEPT
-      { return (static_cast<_WordT>(1)) << _S_whichbit(__pos); }
-
-      // This would normally give access to the data.  The bounds-checking
-      // in the bitset class will prevent the user from getting this far,
-      // but this must fail if the user calls _Unchecked_set directly.
-      // Let's not penalize zero-length users unless they actually
-      // make an unchecked call; all the memory ugliness is therefore
-      // localized to this single should-never-get-this-far function.
-      __attribute__((__noreturn__))
-      _WordT&
-      _M_getword(size_t) _GLIBCXX_NOEXCEPT
-      { __throw_out_of_range(__N("_Base_bitset::_M_getword")); }
-
-      _GLIBCXX_CONSTEXPR _WordT
-      _M_getword(size_t) const _GLIBCXX_NOEXCEPT
-      { return 0; }
-
-      _GLIBCXX_CONSTEXPR _WordT
-      _M_hiword() const _GLIBCXX_NOEXCEPT
-      { return 0; }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_and(const _Base_bitset<0>&) _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_or(const _Base_bitset<0>&) _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_xor(const _Base_bitset<0>&) _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_left_shift(size_t) _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_right_shift(size_t) _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_flip() _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_set() _GLIBCXX_NOEXCEPT
-      { }
-
-      _GLIBCXX14_CONSTEXPR void
-      _M_do_reset() _GLIBCXX_NOEXCEPT
-      { }
-
-      // Are all empty bitsets equal to each other?  Are they equal to
-      // themselves?  How to compare a thing which has no state?  What is
-      // the sound of one zero-length bitset clapping?
-      _GLIBCXX_CONSTEXPR bool
-      _M_is_equal(const _Base_bitset<0>&) const _GLIBCXX_NOEXCEPT
-      { return true; }
-
-      template<size_t _Nb>
-        _GLIBCXX_CONSTEXPR bool
-        _M_are_all() const _GLIBCXX_NOEXCEPT
-        { return true; }
-
-      _GLIBCXX_CONSTEXPR bool
-      _M_is_any() const _GLIBCXX_NOEXCEPT
-      { return false; }
-
-      _GLIBCXX_CONSTEXPR size_t
-      _M_do_count() const _GLIBCXX_NOEXCEPT
-      { return 0; }
-
-      _GLIBCXX_CONSTEXPR unsigned long
-      _M_do_to_ulong() const _GLIBCXX_NOEXCEPT
-      { return 0; }
-
-#if __cplusplus >= 201103L
-      constexpr unsigned long long
-      _M_do_to_ullong() const noexcept
-      { return 0; }
-#endif
-
-      // Normally "not found" is the size, but that could also be
-      // misinterpreted as an index in this corner case.  Oh well.
-      _GLIBCXX_CONSTEXPR size_t
-      _M_do_find_first(size_t) const _GLIBCXX_NOEXCEPT
-      { return 0; }
-
-      _GLIBCXX_CONSTEXPR size_t
-      _M_do_find_next(size_t, size_t) const _GLIBCXX_NOEXCEPT
-      { return 0; }
-    };
-
-
-  // Helper class to zero out the unused high-order bits in the highest word.
-  template<size_t _Extrabits>
-    struct _Sanitize
-    {
-      typedef unsigned long _WordT;
-
-      static _GLIBCXX14_CONSTEXPR void
-      _S_do_sanitize(_WordT& __val) _GLIBCXX_NOEXCEPT
-      { __val &= ~((~static_cast<_WordT>(0)) << _Extrabits); }
-    };
-
-  template<>
-    struct _Sanitize<0>
-    {
-      typedef unsigned long _WordT;
-
-      static _GLIBCXX14_CONSTEXPR void
-      _S_do_sanitize(_WordT) _GLIBCXX_NOEXCEPT { }
-    };
-
-#if __cplusplus >= 201103L
-  template<size_t _Nb, bool = (_Nb < _GLIBCXX_BITSET_BITS_PER_ULL)>
-    struct _Sanitize_val
-    {
-      static constexpr unsigned long long
-      _S_do_sanitize_val(unsigned long long __val)
-      { return __val; }
-    };
-
-  template<size_t _Nb>
-    struct _Sanitize_val<_Nb, true>
-    {
-      static constexpr unsigned long long
-      _S_do_sanitize_val(unsigned long long __val)
-      { return __val & ~((~static_cast<unsigned long long>(0)) << _Nb); }
-    };
-
-  namespace __bitset
-  {
-#if _GLIBCXX_HOSTED
-    template<typename _CharT>
-      using __string = std::basic_string<_CharT>;
-#else
-    template<typename _CharT>
-      struct __string
-      {
-	using size_type = size_t;
-	static constexpr size_type npos = size_type(-1);
-
-	struct traits_type
-	{
-	  static _GLIBCXX14_CONSTEXPR size_t
-	  length(const _CharT* __s) noexcept
-	  {
-	    size_t __n = 0;
-	    while (__s[__n])
-	      __n++;
-	    return __n;
-	  }
-
-	  static constexpr bool
-	  eq(_CharT __l, _CharT __r) noexcept
-	  { return __l == __r; }
-	};
-      };
-#endif // HOSTED
-  } // namespace __bitset
-#endif // C++11
-
-  /**
-   *  @brief The %bitset class represents a @e fixed-size sequence of bits.
-   *  @ingroup utilities
-   *
-   *  (Note that %bitset does @e not meet the formal requirements of a
-   *  <a href="tables.html#65">container</a>.  Mainly, it lacks iterators.)
-   *
-   *  The template argument, @a Nb, may be any non-negative number,
-   *  specifying the number of bits (e.g., "0", "12", "1024*1024").
-   *
-   *  In the general unoptimized case, storage is allocated in word-sized
-   *  blocks.  Let B be the number of bits in a word, then (Nb+(B-1))/B
-   *  words will be used for storage.  B - Nb%B bits are unused.  (They are
-   *  the high-order bits in the highest word.)  It is a class invariant
-   *  that those unused bits are always zero.
-   *
-   *  If you think of %bitset as <em>a simple array of bits</em>, be
-   *  aware that your mental picture is reversed: a %bitset behaves
-   *  the same way as bits in integers do, with the bit at index 0 in
-   *  the <em>least significant / right-hand</em> position, and the bit at
-   *  index Nb-1 in the <em>most significant / left-hand</em> position.
-   *  Thus, unlike other containers, a %bitset's index <em>counts from
-   *  right to left</em>, to put it very loosely.
-   *
-   *  This behavior is preserved when translating to and from strings.  For
-   *  example, the first line of the following program probably prints
-   *  <em>b(&apos;a&apos;) is 0001100001</em> on a modern ASCII system.
-   *
-   *  @code
-   *     #include <bitset>
-   *     #include <iostream>
-   *     #include <sstream>
-   *
-   *     using namespace std;
-   *
-   *     int main()
-   *     {
-   *         long         a = 'a';
-   *         bitset<10>   b(a);
-   *
-   *         cout << "b('a') is " << b << endl;
-   *
-   *         ostringstream s;
-   *         s << b;
-   *         string  str = s.str();
-   *         cout << "index 3 in the string is " << str[3] << " but\n"
-   *              << "index 3 in the bitset is " << b[3] << endl;
-   *     }
-   *  @endcode
-   *
-   *  Also see:
-   *  https://gcc.gnu.org/onlinedocs/libstdc++/manual/ext_containers.html
-   *  for a description of extensions.
-   *
-   *  Most of the actual code isn't contained in %bitset<> itself, but in the
-   *  base class _Base_bitset.  The base class works with whole words, not with
-   *  individual bits.  This allows us to specialize _Base_bitset for the
-   *  important special case where the %bitset is only a single word.
-   *
-   *  Extra confusion can result due to the fact that the storage for
-   *  _Base_bitset @e is a regular array, and is indexed as such.  This is
-   *  carefully encapsulated.
-  */
-  template<size_t _Nb>
-    class bitset
-    : private _Base_bitset<_GLIBCXX_BITSET_WORDS(_Nb)>
-    {
-    private:
-      typedef _Base_bitset<_GLIBCXX_BITSET_WORDS(_Nb)> _Base;
-      typedef unsigned long _WordT;
-
-#if _GLIBCXX_HOSTED
-      template<class _CharT, class _Traits, class _Alloc>
-      _GLIBCXX23_CONSTEXPR
-      void
-      _M_check_initial_position(const std::basic_string<_CharT, _Traits, _Alloc>& __s,
-				size_t __position) const
-      {
-	if (__position > __s.size())
-	  __throw_out_of_range_fmt(__N("bitset::bitset: __position "
-				       "(which is %zu) > __s.size() "
-				       "(which is %zu)"),
-				   __position, __s.size());
-      }
-#endif // HOSTED
-
-      _GLIBCXX23_CONSTEXPR
-      void _M_check(size_t __position, const char *__s) const
-      {
-	if (__position >= _Nb)
-	  __throw_out_of_range_fmt(__N("%s: __position (which is %zu) "
-				       ">= _Nb (which is %zu)"),
-				   __s, __position, _Nb);
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      void
-      _M_do_sanitize() _GLIBCXX_NOEXCEPT
-      {
-	typedef _Sanitize<_Nb % _GLIBCXX_BITSET_BITS_PER_WORD> __sanitize_type;
-	__sanitize_type::_S_do_sanitize(this->_M_hiword());
-      }
-
-#if __cplusplus >= 201103L
-      friend struct std::hash<bitset>;
-#endif
-
+        friend class bitset;
+        reference() noexcept;
     public:
-      /**
-       *  This encapsulates the concept of a single bit.  An instance of this
-       *  class is a proxy for an actual bit; this way the individual bit
-       *  operations are done as faster word-size bitwise instructions.
-       *
-       *  Most users will never need to use this class directly; conversions
-       *  to and from bool are automatic and should be transparent.  Overloaded
-       *  operators help to preserve the illusion.
-       *
-       *  (On a typical system, this <em>bit %reference</em> is 64
-       *  times the size of an actual bit.  Ha.)
-       */
-      class reference
-      {
-	friend class bitset;
-
-	_WordT*	_M_wp;
-	size_t 	_M_bpos;
-
-	// left undefined
-	reference();
-
-      public:
-	_GLIBCXX23_CONSTEXPR
-	reference(bitset& __b, size_t __pos) _GLIBCXX_NOEXCEPT
-	{
-	  _M_wp = &__b._M_getword(__pos);
-	  _M_bpos = _Base::_S_whichbit(__pos);
-	}
-
-#if __cplusplus >= 201103L
-	reference(const reference&) = default;
-#endif
-
-#if __cplusplus > 202002L && __cpp_constexpr_dynamic_alloc
-	constexpr
-#endif
-	~reference() _GLIBCXX_NOEXCEPT
-	{ }
-
-	// For b[i] = __x;
-	_GLIBCXX23_CONSTEXPR
-	reference&
-	operator=(bool __x) _GLIBCXX_NOEXCEPT
-	{
-	  if (__x)
-	    *_M_wp |= _Base::_S_maskbit(_M_bpos);
-	  else
-	    *_M_wp &= ~_Base::_S_maskbit(_M_bpos);
-	  return *this;
-	}
-
-	// For b[i] = b[__j];
-	_GLIBCXX23_CONSTEXPR
-	reference&
-	operator=(const reference& __j) _GLIBCXX_NOEXCEPT
-	{
-	  if ((*(__j._M_wp) & _Base::_S_maskbit(__j._M_bpos)))
-	    *_M_wp |= _Base::_S_maskbit(_M_bpos);
-	  else
-	    *_M_wp &= ~_Base::_S_maskbit(_M_bpos);
-	  return *this;
-	}
-
-	// Flips the bit
-	_GLIBCXX23_CONSTEXPR
-	bool
-	operator~() const _GLIBCXX_NOEXCEPT
-	{ return (*(_M_wp) & _Base::_S_maskbit(_M_bpos)) == 0; }
-
-	// For __x = b[i];
-	_GLIBCXX23_CONSTEXPR
-	operator bool() const _GLIBCXX_NOEXCEPT
-	{ return (*(_M_wp) & _Base::_S_maskbit(_M_bpos)) != 0; }
-
-	// For b[i].flip();
-	_GLIBCXX23_CONSTEXPR
-	reference&
-	flip() _GLIBCXX_NOEXCEPT
-	{
-	  *_M_wp ^= _Base::_S_maskbit(_M_bpos);
-	  return *this;
-	}
-      };
-      friend class reference;
-
-      // 23.3.5.1 constructors:
-      /// All bits set to zero.
-      _GLIBCXX_CONSTEXPR bitset() _GLIBCXX_NOEXCEPT
-      { }
-
-      /// Initial bits bitwise-copied from a single word (others set to zero).
-#if __cplusplus >= 201103L
-      constexpr bitset(unsigned long long __val) noexcept
-      : _Base(_Sanitize_val<_Nb>::_S_do_sanitize_val(__val)) { }
-#else
-      bitset(unsigned long __val)
-      : _Base(__val)
-      { _M_do_sanitize(); }
-#endif
-
-#if _GLIBCXX_HOSTED
-      /**
-       *  Use a subset of a string.
-       *  @param  __s  A string of @a 0 and @a 1 characters.
-       *  @param  __position  Index of the first character in @a __s to use;
-       *                    defaults to zero.
-       *  @throw  std::out_of_range  If @a pos is bigger the size of @a __s.
-       *  @throw  std::invalid_argument  If a character appears in the string
-       *                                 which is neither @a 0 nor @a 1.
-       */
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	explicit
-	bitset(const std::basic_string<_CharT, _Traits, _Alloc>& __s,
-	       size_t __position = 0)
-	: _Base()
-	{
-	  _M_check_initial_position(__s, __position);
-	  _M_copy_from_string(__s, __position,
-			      std::basic_string<_CharT, _Traits, _Alloc>::npos,
-			      _CharT('0'), _CharT('1'));
-	}
-
-      /**
-       *  Use a subset of a string.
-       *  @param  __s  A string of @a 0 and @a 1 characters.
-       *  @param  __position  Index of the first character in @a __s to use.
-       *  @param  __n    The number of characters to copy.
-       *  @throw std::out_of_range If @a __position is bigger the size
-       *  of @a __s.
-       *  @throw  std::invalid_argument  If a character appears in the string
-       *                                 which is neither @a 0 nor @a 1.
-       */
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	bitset(const std::basic_string<_CharT, _Traits, _Alloc>& __s,
-	       size_t __position, size_t __n)
-	: _Base()
-	{
-	  _M_check_initial_position(__s, __position);
-	  _M_copy_from_string(__s, __position, __n, _CharT('0'), _CharT('1'));
-	}
-
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 396. what are characters zero and one.
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	bitset(const std::basic_string<_CharT, _Traits, _Alloc>& __s,
-	       size_t __position, size_t __n,
-	       _CharT __zero, _CharT __one = _CharT('1'))
-	: _Base()
-	{
-	  _M_check_initial_position(__s, __position);
-	  _M_copy_from_string(__s, __position, __n, __zero, __one);
-	}
-#endif // HOSTED
-
-#if __cplusplus >= 201103L
-      /**
-       *  Construct from a character %array.
-       *  @param  __str  An %array of characters @a zero and @a one.
-       *  @param  __n    The number of characters to use.
-       *  @param  __zero The character corresponding to the value 0.
-       *  @param  __one  The character corresponding to the value 1.
-       *  @throw  std::invalid_argument If a character appears in the string
-       *                                which is neither @a __zero nor @a __one.
-       */
-      template<typename _CharT>
-	[[__gnu__::__nonnull__]]
-	_GLIBCXX23_CONSTEXPR
-        explicit
-	bitset(const _CharT* __str,
-	       typename __bitset::__string<_CharT>::size_type __n
-		 = __bitset::__string<_CharT>::npos,
-	       _CharT __zero = _CharT('0'), _CharT __one = _CharT('1'))
-        : _Base()
-        {
-#if _GLIBCXX_HOSTED
-	  if (!__str)
-	    __throw_logic_error(__N("bitset::bitset(const _CharT*, ...)"));
-#endif
-	  using _Traits = typename __bitset::__string<_CharT>::traits_type;
-
-	  if (__n == __bitset::__string<_CharT>::npos)
-	    __n = _Traits::length(__str);
-	  _M_copy_from_ptr<_CharT, _Traits>(__str, __n, 0, __n, __zero, __one);
-	}
-#endif // C++11
-
-      // 23.3.5.2 bitset operations:
-      ///@{
-      /**
-       *  Operations on bitsets.
-       *  @param  __rhs  A same-sized bitset.
-       *
-       *  These should be self-explanatory.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      operator&=(const bitset<_Nb>& __rhs) _GLIBCXX_NOEXCEPT
-      {
-	this->_M_do_and(__rhs);
-	return *this;
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      operator|=(const bitset<_Nb>& __rhs) _GLIBCXX_NOEXCEPT
-      {
-	this->_M_do_or(__rhs);
-	return *this;
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      operator^=(const bitset<_Nb>& __rhs) _GLIBCXX_NOEXCEPT
-      {
-	this->_M_do_xor(__rhs);
-	return *this;
-      }
-      ///@}
-
-      ///@{
-      /**
-       *  Operations on bitsets.
-       *  @param  __position  The number of places to shift.
-       *
-       *  These should be self-explanatory.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      operator<<=(size_t __position) _GLIBCXX_NOEXCEPT
-      {
-	if (__builtin_expect(__position < _Nb, 1))
-	  {
-	    this->_M_do_left_shift(__position);
-	    this->_M_do_sanitize();
-	  }
-	else
-	  this->_M_do_reset();
-	return *this;
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      operator>>=(size_t __position) _GLIBCXX_NOEXCEPT
-      {
-	if (__builtin_expect(__position < _Nb, 1))
-	  this->_M_do_right_shift(__position);
-	else
-	  this->_M_do_reset();
-	return *this;
-      }
-      ///@}
-
-      ///@{
-      /**
-       *  These versions of single-bit set, reset, flip, and test are
-       *  extensions from the SGI version.  They do no range checking.
-       *  @ingroup SGIextensions
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      _Unchecked_set(size_t __pos) _GLIBCXX_NOEXCEPT
-      {
-	this->_M_getword(__pos) |= _Base::_S_maskbit(__pos);
-	return *this;
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      _Unchecked_set(size_t __pos, int __val) _GLIBCXX_NOEXCEPT
-      {
-	if (__val)
-	  this->_M_getword(__pos) |= _Base::_S_maskbit(__pos);
-	else
-	  this->_M_getword(__pos) &= ~_Base::_S_maskbit(__pos);
-	return *this;
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      _Unchecked_reset(size_t __pos) _GLIBCXX_NOEXCEPT
-      {
-	this->_M_getword(__pos) &= ~_Base::_S_maskbit(__pos);
-	return *this;
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      _Unchecked_flip(size_t __pos) _GLIBCXX_NOEXCEPT
-      {
-	this->_M_getword(__pos) ^= _Base::_S_maskbit(__pos);
-	return *this;
-      }
-
-      _GLIBCXX_CONSTEXPR bool
-      _Unchecked_test(size_t __pos) const _GLIBCXX_NOEXCEPT
-      { return ((this->_M_getword(__pos) & _Base::_S_maskbit(__pos))
-		!= static_cast<_WordT>(0)); }
-      ///@}
-
-      // Set, reset, and flip.
-      /**
-       *  @brief Sets every bit to true.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      set() _GLIBCXX_NOEXCEPT
-      {
-	this->_M_do_set();
-	this->_M_do_sanitize();
-	return *this;
-      }
-
-      /**
-       *  @brief Sets a given bit to a particular value.
-       *  @param  __position  The index of the bit.
-       *  @param  __val  Either true or false, defaults to true.
-       *  @throw  std::out_of_range  If @a pos is bigger the size of the %set.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      set(size_t __position, bool __val = true)
-      {
-	this->_M_check(__position, __N("bitset::set"));
-	return _Unchecked_set(__position, __val);
-      }
-
-      /**
-       *  @brief Sets every bit to false.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      reset() _GLIBCXX_NOEXCEPT
-      {
-	this->_M_do_reset();
-	return *this;
-      }
-
-      /**
-       *  @brief Sets a given bit to false.
-       *  @param  __position  The index of the bit.
-       *  @throw  std::out_of_range  If @a pos is bigger the size of the %set.
-       *
-       *  Same as writing @c set(pos,false).
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      reset(size_t __position)
-      {
-	this->_M_check(__position, __N("bitset::reset"));
-	return _Unchecked_reset(__position);
-      }
-
-      /**
-       *  @brief Toggles every bit to its opposite value.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      flip() _GLIBCXX_NOEXCEPT
-      {
-	this->_M_do_flip();
-	this->_M_do_sanitize();
-	return *this;
-      }
-
-      /**
-       *  @brief Toggles a given bit to its opposite value.
-       *  @param  __position  The index of the bit.
-       *  @throw  std::out_of_range  If @a pos is bigger the size of the %set.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>&
-      flip(size_t __position)
-      {
-	this->_M_check(__position, __N("bitset::flip"));
-	return _Unchecked_flip(__position);
-      }
-
-      /// See the no-argument flip().
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>
-      operator~() const _GLIBCXX_NOEXCEPT
-      { return bitset<_Nb>(*this).flip(); }
-
-      ///@{
-      /**
-       *  @brief  Array-indexing support.
-       *  @param  __position  Index into the %bitset.
-       *  @return A bool for a <em>const %bitset</em>.  For non-const
-       *           bitsets, an instance of the reference proxy class.
-       *  @note  These operators do no range checking and throw no exceptions,
-       *         as required by DR 11 to the standard.
-       *
-       *  _GLIBCXX_RESOLVE_LIB_DEFECTS Note that this implementation already
-       *  resolves DR 11 (items 1 and 2), but does not do the range-checking
-       *  required by that DR's resolution.  -pme
-       *  The DR has since been changed:  range-checking is a precondition
-       *  (users' responsibility), and these functions must not throw.  -pme
-       */
-      _GLIBCXX23_CONSTEXPR
-      reference
-      operator[](size_t __position)
-      { return reference(*this, __position); }
-
-      _GLIBCXX_CONSTEXPR bool
-      operator[](size_t __position) const
-      { return _Unchecked_test(__position); }
-      ///@}
-
-      /**
-       *  @brief Returns a numerical interpretation of the %bitset.
-       *  @return  The integral equivalent of the bits.
-       *  @throw  std::overflow_error  If there are too many bits to be
-       *                               represented in an @c unsigned @c long.
-       */
-      _GLIBCXX23_CONSTEXPR
-      unsigned long
-      to_ulong() const
-      { return this->_M_do_to_ulong(); }
-
-#if __cplusplus >= 201103L
-      _GLIBCXX23_CONSTEXPR
-      unsigned long long
-      to_ullong() const
-      { return this->_M_do_to_ullong(); }
-#endif
-
-#if _GLIBCXX_HOSTED
-      /**
-       *  @brief Returns a character interpretation of the %bitset.
-       *  @return  The string equivalent of the bits.
-       *
-       *  Note the ordering of the bits:  decreasing character positions
-       *  correspond to increasing bit positions (see the main class notes for
-       *  an example).
-       */
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	std::basic_string<_CharT, _Traits, _Alloc>
-	to_string() const
-	{
-	  std::basic_string<_CharT, _Traits, _Alloc> __result;
-	  _M_copy_to_string(__result, _CharT('0'), _CharT('1'));
-	  return __result;
-	}
-
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 396. what are characters zero and one.
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	std::basic_string<_CharT, _Traits, _Alloc>
-	to_string(_CharT __zero, _CharT __one = _CharT('1')) const
-	{
-	  std::basic_string<_CharT, _Traits, _Alloc> __result;
-	  _M_copy_to_string(__result, __zero, __one);
-	  return __result;
-	}
-
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 434. bitset::to_string() hard to use.
-      template<class _CharT, class _Traits>
-	_GLIBCXX23_CONSTEXPR
-	std::basic_string<_CharT, _Traits, std::allocator<_CharT> >
-	to_string() const
-	{ return to_string<_CharT, _Traits, std::allocator<_CharT> >(); }
-
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 853. to_string needs updating with zero and one.
-      template<class _CharT, class _Traits>
-	_GLIBCXX23_CONSTEXPR
-	std::basic_string<_CharT, _Traits, std::allocator<_CharT> >
-	to_string(_CharT __zero, _CharT __one = _CharT('1')) const
-	{ return to_string<_CharT, _Traits,
-	                   std::allocator<_CharT> >(__zero, __one); }
-
-      template<class _CharT>
-	_GLIBCXX23_CONSTEXPR
-	std::basic_string<_CharT, std::char_traits<_CharT>,
-	                  std::allocator<_CharT> >
-	to_string() const
-	{
-	  return to_string<_CharT, std::char_traits<_CharT>,
-	                   std::allocator<_CharT> >();
-	}
-
-      template<class _CharT>
-	_GLIBCXX23_CONSTEXPR
-	std::basic_string<_CharT, std::char_traits<_CharT>,
-	                  std::allocator<_CharT> >
-	to_string(_CharT __zero, _CharT __one = _CharT('1')) const
-	{
-	  return to_string<_CharT, std::char_traits<_CharT>,
-	                   std::allocator<_CharT> >(__zero, __one);
-	}
-
-      _GLIBCXX23_CONSTEXPR
-      std::basic_string<char, std::char_traits<char>, std::allocator<char> >
-      to_string() const
-      {
-	return to_string<char, std::char_traits<char>,
-	                 std::allocator<char> >();
-      }
-
-      _GLIBCXX23_CONSTEXPR
-      std::basic_string<char, std::char_traits<char>, std::allocator<char> >
-      to_string(char __zero, char __one = '1') const
-      {
-	return to_string<char, std::char_traits<char>,
-	                 std::allocator<char> >(__zero, __one);
-      }
-#endif // HOSTED
-
-      /// Returns the number of bits which are set.
-      _GLIBCXX23_CONSTEXPR
-      size_t
-      count() const _GLIBCXX_NOEXCEPT
-      { return this->_M_do_count(); }
-
-      /// Returns the total number of bits.
-      _GLIBCXX_CONSTEXPR size_t
-      size() const _GLIBCXX_NOEXCEPT
-      { return _Nb; }
-
-      ///@{
-      /// These comparisons for equality/inequality are, well, @e bitwise.
-      _GLIBCXX23_CONSTEXPR
-      bool
-      operator==(const bitset<_Nb>& __rhs) const _GLIBCXX_NOEXCEPT
-      { return this->_M_is_equal(__rhs); }
-
-#if __cpp_impl_three_way_comparison < 201907L
-      _GLIBCXX23_CONSTEXPR
-      bool
-      operator!=(const bitset<_Nb>& __rhs) const _GLIBCXX_NOEXCEPT
-      { return !this->_M_is_equal(__rhs); }
-#endif
-      ///@}
-
-      /**
-       *  @brief Tests the value of a bit.
-       *  @param  __position  The index of a bit.
-       *  @return  The value at @a pos.
-       *  @throw  std::out_of_range  If @a pos is bigger the size of the %set.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bool
-      test(size_t __position) const
-      {
-	this->_M_check(__position, __N("bitset::test"));
-	return _Unchecked_test(__position);
-      }
-
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // DR 693. std::bitset::all() missing.
-      /**
-       *  @brief Tests whether all the bits are on.
-       *  @return  True if all the bits are set.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bool
-      all() const _GLIBCXX_NOEXCEPT
-      { return this->template _M_are_all<_Nb>(); }
-
-      /**
-       *  @brief Tests whether any of the bits are on.
-       *  @return  True if at least one bit is set.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bool
-      any() const _GLIBCXX_NOEXCEPT
-      { return this->_M_is_any(); }
-
-      /**
-       *  @brief Tests whether any of the bits are on.
-       *  @return  True if none of the bits are set.
-       */
-      _GLIBCXX23_CONSTEXPR
-      bool
-      none() const _GLIBCXX_NOEXCEPT
-      { return !this->_M_is_any(); }
-
-      ///@{
-      /// Self-explanatory.
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>
-      operator<<(size_t __position) const _GLIBCXX_NOEXCEPT
-      { return bitset<_Nb>(*this) <<= __position; }
-
-      _GLIBCXX23_CONSTEXPR
-      bitset<_Nb>
-      operator>>(size_t __position) const _GLIBCXX_NOEXCEPT
-      { return bitset<_Nb>(*this) >>= __position; }
-      ///@}
-
-      /**
-       *  @brief  Finds the index of the first "on" bit.
-       *  @return  The index of the first bit set, or size() if not found.
-       *  @ingroup SGIextensions
-       *  @sa  _Find_next
-       */
-      _GLIBCXX23_CONSTEXPR
-      size_t
-      _Find_first() const _GLIBCXX_NOEXCEPT
-      { return this->_M_do_find_first(_Nb); }
-
-      /**
-       *  @brief  Finds the index of the next "on" bit after prev.
-       *  @return  The index of the next bit set, or size() if not found.
-       *  @param  __prev  Where to start searching.
-       *  @ingroup SGIextensions
-       *  @sa  _Find_first
-       */
-      _GLIBCXX23_CONSTEXPR
-      size_t
-      _Find_next(size_t __prev) const _GLIBCXX_NOEXCEPT
-      { return this->_M_do_find_next(__prev, _Nb); }
-
-    private:
-      // Helper functions for string operations.
-      template<class _CharT, class _Traits>
-	_GLIBCXX23_CONSTEXPR
-        void
-        _M_copy_from_ptr(const _CharT*, size_t, size_t, size_t,
-			 _CharT, _CharT);
-
-#if _GLIBCXX_HOSTED
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	void
-	_M_copy_from_string(const std::basic_string<_CharT,
-			    _Traits, _Alloc>& __s, size_t __pos, size_t __n,
-			    _CharT __zero, _CharT __one)
-	{ _M_copy_from_ptr<_CharT, _Traits>(__s.data(), __s.size(), __pos, __n,
-					    __zero, __one); }
-
-      template<class _CharT, class _Traits, class _Alloc>
-	_GLIBCXX23_CONSTEXPR
-	void
-        _M_copy_to_string(std::basic_string<_CharT, _Traits, _Alloc>&,
-			  _CharT, _CharT) const;
-
-      template<class _CharT, class _Traits, size_t _Nb2>
-	friend std::basic_istream<_CharT, _Traits>&
-	operator>>(std::basic_istream<_CharT, _Traits>&, bitset<_Nb2>&);
-
-      template <class _CharT, class _Traits, size_t _Nb2>
-	friend std::basic_ostream<_CharT, _Traits>&
-	operator<<(std::basic_ostream<_CharT, _Traits>&, const bitset<_Nb2>&);
-#endif
+        ~reference() noexcept;
+        reference& operator=(bool x) noexcept;           // for b[i] = x;
+        reference& operator=(const reference&) noexcept; // for b[i] = b[j];
+        bool operator~() const noexcept;                 // flips the bit
+        operator bool() const noexcept;                  // for x = b[i];
+        reference& flip() noexcept;                      // for b[i].flip();
     };
 
-  // Definitions of non-inline member functions.
-  template<size_t _Nb>
-    template<class _CharT, class _Traits>
-      _GLIBCXX23_CONSTEXPR
-      void
-      bitset<_Nb>::
-      _M_copy_from_ptr(const _CharT* __s, size_t __len,
-		       size_t __pos, size_t __n, _CharT __zero, _CharT __one)
-      {
-	reset();
-	const size_t __nbits = std::min(_Nb, std::min(__n, size_t(__len - __pos)));
-	for (size_t __i = __nbits; __i > 0; --__i)
-	  {
-	    const _CharT __c = __s[__pos + __nbits - __i];
-	    if (_Traits::eq(__c, __zero))
-	      ;
-	    else if (_Traits::eq(__c, __one))
-	      _Unchecked_set(__i - 1);
-	    else
-	      __throw_invalid_argument(__N("bitset::_M_copy_from_ptr"));
-	  }
-      }
+    // 23.3.5.1 constructors:
+    constexpr bitset() noexcept;
+    constexpr bitset(unsigned long long val) noexcept;
+    template <class charT>
+        constexpr explicit bitset(const charT* str,
+            typename basic_string<charT>::size_type n = basic_string<charT>::npos,
+            charT zero = charT('0'), charT one = charT('1'));                                // until C++26, constexpr since C++23
+    template <class charT>
+        constexpr explicit bitset(const charT* str,
+            typename basic_string_view<charT>::size_type n = basic_string_view<charT>::npos,
+            charT zero = charT('0'), charT one = charT('1'));                                // since C++26
+    template<class charT, class traits>
+        explicit bitset(
+            const basic_string_view<charT,traits>& str,
+            typename basic_string_view<charT,traits>::size_type pos = 0,
+            typename basic_string_view<charT,traits>::size_type n = basic_string_view<charT,traits>::npos,
+            charT zero = charT('0'), charT one = charT('1'));                                // since C++26
+    template<class charT, class traits, class Allocator>
+        constexpr explicit bitset(
+            const basic_string<charT,traits,Allocator>& str,
+            typename basic_string<charT,traits,Allocator>::size_type pos = 0,
+            typename basic_string<charT,traits,Allocator>::size_type n = basic_string<charT,traits,Allocator>::npos,
+            charT zero = charT('0'), charT one = charT('1'));                                // constexpr since C++23
 
-#if _GLIBCXX_HOSTED
-  template<size_t _Nb>
-    template<class _CharT, class _Traits, class _Alloc>
-      _GLIBCXX23_CONSTEXPR
-      void
-      bitset<_Nb>::
-      _M_copy_to_string(std::basic_string<_CharT, _Traits, _Alloc>& __s,
-			_CharT __zero, _CharT __one) const
-      {
-	__s.assign(_Nb, __zero);
-	size_t __n = this->_Find_first();
-	while (__n < _Nb)
-	  {
-	    __s[_Nb - __n - 1] = __one;
-	    __n = _Find_next(__n);
-	  }
-      }
-#endif // HOSTED
+    // 23.3.5.2 bitset operations:
+    bitset& operator&=(const bitset& rhs) noexcept; // constexpr since C++23
+    bitset& operator|=(const bitset& rhs) noexcept; // constexpr since C++23
+    bitset& operator^=(const bitset& rhs) noexcept; // constexpr since C++23
+    bitset& operator<<=(size_t pos) noexcept;       // constexpr since C++23
+    bitset& operator>>=(size_t pos) noexcept;       // constexpr since C++23
+    bitset& set() noexcept;                         // constexpr since C++23
+    bitset& set(size_t pos, bool val = true);       // constexpr since C++23
+    bitset& reset() noexcept;                       // constexpr since C++23
+    bitset& reset(size_t pos);                      // constexpr since C++23
+    bitset operator~() const noexcept;              // constexpr since C++23
+    bitset& flip() noexcept;                        // constexpr since C++23
+    bitset& flip(size_t pos);                       // constexpr since C++23
 
-  // 23.3.5.3 bitset operations:
-  ///@{
-  /**
-   *  @brief  Global bitwise operations on bitsets.
-   *  @param  __x  A bitset.
-   *  @param  __y  A bitset of the same size as @a __x.
-   *  @return  A new bitset.
-   *
-   *  These should be self-explanatory.
-  */
-  template<size_t _Nb>
-    _GLIBCXX23_CONSTEXPR
-    inline bitset<_Nb>
-    operator&(const bitset<_Nb>& __x, const bitset<_Nb>& __y) _GLIBCXX_NOEXCEPT
-    {
-      bitset<_Nb> __result(__x);
-      __result &= __y;
-      return __result;
-    }
+    // element access:
+    constexpr bool operator[](size_t pos) const;
+    reference operator[](size_t pos);            // constexpr since C++23
+    unsigned long to_ulong() const;              // constexpr since C++23
+    unsigned long long to_ullong() const;        // constexpr since C++23
+    template <class charT, class traits, class Allocator> // constexpr since C++23
+        basic_string<charT, traits, Allocator> to_string(charT zero = charT('0'), charT one = charT('1')) const;
+    template <class charT, class traits> // constexpr since C++23
+        basic_string<charT, traits, allocator<charT> > to_string(charT zero = charT('0'), charT one = charT('1')) const;
+    template <class charT> // constexpr since C++23
+        basic_string<charT, char_traits<charT>, allocator<charT> > to_string(charT zero = charT('0'), charT one = charT('1')) const;
+    basic_string<char, char_traits<char>, allocator<char> > to_string(char zero = '0', char one = '1') const; // constexpr since C++23
+    size_t count() const noexcept;                     // constexpr since C++23
+    constexpr size_t size() const noexcept;            // constexpr since C++23
+    bool operator==(const bitset& rhs) const noexcept; // constexpr since C++23
+    bool operator!=(const bitset& rhs) const noexcept; // removed in C++20
+    bool test(size_t pos) const;                       // constexpr since C++23
+    bool all() const noexcept;                         // constexpr since C++23
+    bool any() const noexcept;                         // constexpr since C++23
+    bool none() const noexcept;                        // constexpr since C++23
+    bitset<N> operator<<(size_t pos) const noexcept;   // constexpr since C++23
+    bitset<N> operator>>(size_t pos) const noexcept;   // constexpr since C++23
+};
 
-  template<size_t _Nb>
-    _GLIBCXX23_CONSTEXPR
-    inline bitset<_Nb>
-    operator|(const bitset<_Nb>& __x, const bitset<_Nb>& __y) _GLIBCXX_NOEXCEPT
-    {
-      bitset<_Nb> __result(__x);
-      __result |= __y;
-      return __result;
-    }
+// 23.3.5.3 bitset operators:
+template <size_t N>
+bitset<N> operator&(const bitset<N>&, const bitset<N>&) noexcept; // constexpr since C++23
 
-  template <size_t _Nb>
-    _GLIBCXX23_CONSTEXPR
-    inline bitset<_Nb>
-    operator^(const bitset<_Nb>& __x, const bitset<_Nb>& __y) _GLIBCXX_NOEXCEPT
-    {
-      bitset<_Nb> __result(__x);
-      __result ^= __y;
-      return __result;
-    }
-  ///@}
+template <size_t N>
+bitset<N> operator|(const bitset<N>&, const bitset<N>&) noexcept; // constexpr since C++23
 
-#if _GLIBCXX_HOSTED
-  ///@{
-  /**
-   *  @brief Global I/O operators for bitsets.
-   *
-   *  Direct I/O between streams and bitsets is supported.  Output is
-   *  straightforward.  Input will skip whitespace, only accept @a 0 and @a 1
-   *  characters, and will only extract as many digits as the %bitset will
-   *  hold.
-  */
-  template<class _CharT, class _Traits, size_t _Nb>
-    std::basic_istream<_CharT, _Traits>&
-    operator>>(std::basic_istream<_CharT, _Traits>& __is, bitset<_Nb>& __x)
-    {
-      typedef typename _Traits::char_type          char_type;
-      typedef std::basic_istream<_CharT, _Traits>  __istream_type;
-      typedef typename __istream_type::ios_base    __ios_base;
+template <size_t N>
+bitset<N> operator^(const bitset<N>&, const bitset<N>&) noexcept; // constexpr since C++23
 
-      struct _Buffer
-      {
-	static _GLIBCXX_CONSTEXPR bool _S_use_alloca() { return _Nb <= 256; }
+template <class charT, class traits, size_t N>
+basic_istream<charT, traits>&
+operator>>(basic_istream<charT, traits>& is, bitset<N>& x);
 
-	explicit _Buffer(_CharT* __p) : _M_ptr(__p) { }
+template <class charT, class traits, size_t N>
+basic_ostream<charT, traits>&
+operator<<(basic_ostream<charT, traits>& os, const bitset<N>& x);
 
-	~_Buffer()
-	{
-	  if _GLIBCXX17_CONSTEXPR (!_S_use_alloca())
-	    delete[] _M_ptr;
-	}
+template <size_t N> struct hash<std::bitset<N>>;
 
-	_CharT* const _M_ptr;
-      };
-      _CharT* __ptr;
-      if _GLIBCXX17_CONSTEXPR (_Buffer::_S_use_alloca())
-	__ptr = (_CharT*)__builtin_alloca(_Nb);
-      else
-	__ptr = new _CharT[_Nb];
-      const _Buffer __buf(__ptr);
+}  // std
 
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 303. Bitset input operator underspecified
-      const char_type __zero = __is.widen('0');
-      const char_type __one = __is.widen('1');
+*/
 
-      typename __ios_base::iostate __state = __ios_base::goodbit;
-      typename __istream_type::sentry __sentry(__is);
-      if (__sentry)
-	{
-	  __try
-	    {
-	      for (size_t __i = _Nb; __i > 0; --__i)
-		{
-		  static typename _Traits::int_type __eof = _Traits::eof();
+// clang-format on
 
-		  typename _Traits::int_type __c1 = __is.rdbuf()->sbumpc();
-		  if (_Traits::eq_int_type(__c1, __eof))
-		    {
-		      __state |= __ios_base::eofbit;
-		      break;
-		    }
-		  else
-		    {
-		      const char_type __c2 = _Traits::to_char_type(__c1);
-		      if (_Traits::eq(__c2, __zero))
-			*__ptr++ = __zero;
-		      else if (_Traits::eq(__c2, __one))
-			*__ptr++ = __one;
-		      else if (_Traits::
-			       eq_int_type(__is.rdbuf()->sputbackc(__c2),
-					   __eof))
-			{
-			  __state |= __ios_base::failbit;
-			  break;
-			}
-		    }
-		}
-	    }
-	  __catch(__cxxabiv1::__forced_unwind&)
-	    {
-	      __is._M_setstate(__ios_base::badbit);
-	      __throw_exception_again;
-	    }
-	  __catch(...)
-	    { __is._M_setstate(__ios_base::badbit); }
-	}
+#include <__algorithm/count.h>
+#include <__algorithm/fill.h>
+#include <__algorithm/find.h>
+#include <__bit_reference>
+#include <__config>
+#include <__functional/hash.h>
+#include <__functional/unary_function.h>
+#include <__type_traits/is_char_like_type.h>
+#include <climits>
+#include <cstddef>
+#include <stdexcept>
+#include <string_view>
+#include <version>
 
-      if _GLIBCXX17_CONSTEXPR (_Nb)
-      {
-	if (size_t __len = __ptr - __buf._M_ptr)
-	  __x.template _M_copy_from_ptr<_CharT, _Traits>(__buf._M_ptr, __len,
-							 0, __len,
-							 __zero, __one);
-	else
-	  __state |= __ios_base::failbit;
-      }
-      if (__state)
-	__is.setstate(__state);
-      return __is;
-    }
+// standard-mandated includes
 
-  template <class _CharT, class _Traits, size_t _Nb>
-    std::basic_ostream<_CharT, _Traits>&
-    operator<<(std::basic_ostream<_CharT, _Traits>& __os,
-	       const bitset<_Nb>& __x)
-    {
-      std::basic_string<_CharT, _Traits> __tmp;
+// [bitset.syn]
+#include <iosfwd>
+#include <string>
 
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 396. what are characters zero and one.
-      const ctype<_CharT>& __ct = use_facet<ctype<_CharT> >(__os.getloc());
-      __x._M_copy_to_string(__tmp, __ct.widen('0'), __ct.widen('1'));
-      return __os << __tmp;
-    }
-  ///@}
-#endif // HOSTED
+#if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+#  pragma GCC system_header
+#endif
 
-_GLIBCXX_END_NAMESPACE_CONTAINER
-} // namespace std
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
 
-#undef _GLIBCXX_BITSET_WORDS
-#undef _GLIBCXX_BITSET_BITS_PER_WORD
-#undef _GLIBCXX_BITSET_BITS_PER_ULL
+_LIBCPP_BEGIN_NAMESPACE_STD
 
-#if __cplusplus >= 201103L
+template <size_t _N_words, size_t _Size>
+class __bitset;
 
-namespace std _GLIBCXX_VISIBILITY(default)
+template <size_t _N_words, size_t _Size>
+struct __has_storage_type<__bitset<_N_words, _Size> > {
+  static const bool value = true;
+};
+
+template <size_t _N_words, size_t _Size>
+class __bitset {
+public:
+  typedef ptrdiff_t difference_type;
+  typedef size_t size_type;
+  typedef size_type __storage_type;
+
+protected:
+  typedef __bitset __self;
+  typedef __storage_type* __storage_pointer;
+  typedef const __storage_type* __const_storage_pointer;
+  static const unsigned __bits_per_word = static_cast<unsigned>(sizeof(__storage_type) * CHAR_BIT);
+
+  friend class __bit_reference<__bitset>;
+  friend class __bit_const_reference<__bitset>;
+  friend class __bit_iterator<__bitset, false>;
+  friend class __bit_iterator<__bitset, true>;
+  friend struct __bit_array<__bitset>;
+
+  __storage_type __first_[_N_words];
+
+  typedef __bit_reference<__bitset> reference;
+  typedef __bit_const_reference<__bitset> const_reference;
+  typedef __bit_iterator<__bitset, false> iterator;
+  typedef __bit_iterator<__bitset, true> const_iterator;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR __bitset() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI explicit _LIBCPP_CONSTEXPR __bitset(unsigned long long __v) _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 reference __make_ref(size_t __pos) _NOEXCEPT {
+    return reference(__first_ + __pos / __bits_per_word, __storage_type(1) << __pos % __bits_per_word);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR const_reference __make_ref(size_t __pos) const _NOEXCEPT {
+    return const_reference(__first_ + __pos / __bits_per_word, __storage_type(1) << __pos % __bits_per_word);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 iterator __make_iter(size_t __pos) _NOEXCEPT {
+    return iterator(__first_ + __pos / __bits_per_word, __pos % __bits_per_word);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 const_iterator __make_iter(size_t __pos) const _NOEXCEPT {
+    return const_iterator(__first_ + __pos / __bits_per_word, __pos % __bits_per_word);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator&=(const __bitset& __v) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator|=(const __bitset& __v) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator^=(const __bitset& __v) _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void flip() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long to_ulong() const {
+    return to_ulong(integral_constant < bool, _Size< sizeof(unsigned long) * CHAR_BIT>());
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong() const {
+    return to_ullong(integral_constant < bool, _Size< sizeof(unsigned long long) * CHAR_BIT>());
+  }
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool all() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool any() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI size_t __hash_code() const _NOEXCEPT;
+
+private:
+#ifdef _LIBCPP_CXX03_LANG
+  void __init(unsigned long long __v, false_type) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI void __init(unsigned long long __v, true_type) _NOEXCEPT;
+#endif // _LIBCPP_CXX03_LANG
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long to_ulong(false_type) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long to_ulong(true_type) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong(false_type) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong(true_type) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong(true_type, false_type) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong(true_type, true_type) const;
+};
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_CONSTEXPR __bitset<_N_words, _Size>::__bitset() _NOEXCEPT
+#ifndef _LIBCPP_CXX03_LANG
+    : __first_{0}
+#endif
 {
-_GLIBCXX_BEGIN_NAMESPACE_VERSION
+#ifdef _LIBCPP_CXX03_LANG
+  std::fill_n(__first_, _N_words, __storage_type(0));
+#endif
+}
 
-  // DR 1182.
-  /// std::hash specialization for bitset.
-  template<size_t _Nb>
-    struct hash<_GLIBCXX_STD_C::bitset<_Nb>>
-    : public __hash_base<size_t, _GLIBCXX_STD_C::bitset<_Nb>>
-    {
-      size_t
-      operator()(const _GLIBCXX_STD_C::bitset<_Nb>& __b) const noexcept
-      {
-	const size_t __clength = (_Nb + __CHAR_BIT__ - 1) / __CHAR_BIT__;
-	return std::_Hash_impl::hash(__b._M_getdata(), __clength);
-      }
-    };
+#ifdef _LIBCPP_CXX03_LANG
 
-  template<>
-    struct hash<_GLIBCXX_STD_C::bitset<0>>
-    : public __hash_base<size_t, _GLIBCXX_STD_C::bitset<0>>
-    {
-      size_t
-      operator()(const _GLIBCXX_STD_C::bitset<0>&) const noexcept
-      { return 0; }
-    };
+template <size_t _N_words, size_t _Size>
+void __bitset<_N_words, _Size>::__init(unsigned long long __v, false_type) _NOEXCEPT {
+  __storage_type __t[sizeof(unsigned long long) / sizeof(__storage_type)];
+  size_t __sz = _Size;
+  for (size_t __i = 0; __i < sizeof(__t) / sizeof(__t[0]); ++__i, __v >>= __bits_per_word, __sz -= __bits_per_word)
+    if (__sz < __bits_per_word)
+      __t[__i] = static_cast<__storage_type>(__v) & (1ULL << __sz) - 1;
+    else
+      __t[__i] = static_cast<__storage_type>(__v);
 
-_GLIBCXX_END_NAMESPACE_VERSION
-} // namespace
+  std::copy(__t, __t + sizeof(__t) / sizeof(__t[0]), __first_);
+  std::fill(
+      __first_ + sizeof(__t) / sizeof(__t[0]), __first_ + sizeof(__first_) / sizeof(__first_[0]), __storage_type(0));
+}
 
-#endif // C++11
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI void __bitset<_N_words, _Size>::__init(unsigned long long __v, true_type) _NOEXCEPT {
+  __first_[0] = __v;
+  if (_Size < __bits_per_word)
+    __first_[0] &= (1ULL << _Size) - 1;
 
-#if defined _GLIBCXX_DEBUG && _GLIBCXX_HOSTED
-# include <debug/bitset>
+  std::fill(__first_ + 1, __first_ + sizeof(__first_) / sizeof(__first_[0]), __storage_type(0));
+}
+
+#endif // _LIBCPP_CXX03_LANG
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_CONSTEXPR __bitset<_N_words, _Size>::__bitset(unsigned long long __v) _NOEXCEPT
+#ifndef _LIBCPP_CXX03_LANG
+#  if __SIZEOF_SIZE_T__ == 8
+    : __first_{__v}
+#  elif __SIZEOF_SIZE_T__ == 4
+    : __first_{static_cast<__storage_type>(__v),
+               _Size >= 2 * __bits_per_word
+                   ? static_cast<__storage_type>(__v >> __bits_per_word)
+                   : static_cast<__storage_type>((__v >> __bits_per_word) &
+                                                 (__storage_type(1) << (_Size - __bits_per_word)) - 1)}
+#  else
+#    error This constructor has not been ported to this platform
+#  endif
+#endif
+{
+#ifdef _LIBCPP_CXX03_LANG
+  __init(__v, integral_constant<bool, sizeof(unsigned long long) == sizeof(__storage_type)>());
+#endif
+}
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+__bitset<_N_words, _Size>::operator&=(const __bitset& __v) _NOEXCEPT {
+  for (size_type __i = 0; __i < _N_words; ++__i)
+    __first_[__i] &= __v.__first_[__i];
+}
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+__bitset<_N_words, _Size>::operator|=(const __bitset& __v) _NOEXCEPT {
+  for (size_type __i = 0; __i < _N_words; ++__i)
+    __first_[__i] |= __v.__first_[__i];
+}
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+__bitset<_N_words, _Size>::operator^=(const __bitset& __v) _NOEXCEPT {
+  for (size_type __i = 0; __i < _N_words; ++__i)
+    __first_[__i] ^= __v.__first_[__i];
+}
+
+template <size_t _N_words, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void __bitset<_N_words, _Size>::flip() _NOEXCEPT {
+  // do middle whole words
+  size_type __n         = _Size;
+  __storage_pointer __p = __first_;
+  for (; __n >= __bits_per_word; ++__p, __n -= __bits_per_word)
+    *__p = ~*__p;
+  // do last partial word
+  if (__n > 0) {
+    __storage_type __m = ~__storage_type(0) >> (__bits_per_word - __n);
+    __storage_type __b = *__p & __m;
+    *__p &= ~__m;
+    *__p |= ~__b & __m;
+  }
+}
+
+template <size_t _N_words, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long
+__bitset<_N_words, _Size>::to_ulong(false_type) const {
+  const_iterator __e = __make_iter(_Size);
+  const_iterator __i = std::find(__make_iter(sizeof(unsigned long) * CHAR_BIT), __e, true);
+  if (__i != __e)
+    __throw_overflow_error("bitset to_ulong overflow error");
+
+  return __first_[0];
+}
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long
+__bitset<_N_words, _Size>::to_ulong(true_type) const {
+  return __first_[0];
+}
+
+template <size_t _N_words, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long
+__bitset<_N_words, _Size>::to_ullong(false_type) const {
+  const_iterator __e = __make_iter(_Size);
+  const_iterator __i = std::find(__make_iter(sizeof(unsigned long long) * CHAR_BIT), __e, true);
+  if (__i != __e)
+    __throw_overflow_error("bitset to_ullong overflow error");
+
+  return to_ullong(true_type());
+}
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long
+__bitset<_N_words, _Size>::to_ullong(true_type) const {
+  return to_ullong(true_type(), integral_constant<bool, sizeof(__storage_type) < sizeof(unsigned long long)>());
+}
+
+template <size_t _N_words, size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long
+__bitset<_N_words, _Size>::to_ullong(true_type, false_type) const {
+  return __first_[0];
+}
+
+template <size_t _N_words, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long
+__bitset<_N_words, _Size>::to_ullong(true_type, true_type) const {
+  unsigned long long __r = __first_[0];
+  _LIBCPP_DIAGNOSTIC_PUSH
+  _LIBCPP_GCC_DIAGNOSTIC_IGNORED("-Wshift-count-overflow")
+  for (size_t __i = 1; __i < sizeof(unsigned long long) / sizeof(__storage_type); ++__i)
+    __r |= static_cast<unsigned long long>(__first_[__i]) << (sizeof(__storage_type) * CHAR_BIT);
+  _LIBCPP_DIAGNOSTIC_POP
+  return __r;
+}
+
+template <size_t _N_words, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool __bitset<_N_words, _Size>::all() const _NOEXCEPT {
+  // do middle whole words
+  size_type __n               = _Size;
+  __const_storage_pointer __p = __first_;
+  for (; __n >= __bits_per_word; ++__p, __n -= __bits_per_word)
+    if (~*__p)
+      return false;
+  // do last partial word
+  if (__n > 0) {
+    __storage_type __m = ~__storage_type(0) >> (__bits_per_word - __n);
+    if (~*__p & __m)
+      return false;
+  }
+  return true;
+}
+
+template <size_t _N_words, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool __bitset<_N_words, _Size>::any() const _NOEXCEPT {
+  // do middle whole words
+  size_type __n               = _Size;
+  __const_storage_pointer __p = __first_;
+  for (; __n >= __bits_per_word; ++__p, __n -= __bits_per_word)
+    if (*__p)
+      return true;
+  // do last partial word
+  if (__n > 0) {
+    __storage_type __m = ~__storage_type(0) >> (__bits_per_word - __n);
+    if (*__p & __m)
+      return true;
+  }
+  return false;
+}
+
+template <size_t _N_words, size_t _Size>
+inline size_t __bitset<_N_words, _Size>::__hash_code() const _NOEXCEPT {
+  size_t __h = 0;
+  for (size_type __i = 0; __i < _N_words; ++__i)
+    __h ^= __first_[__i];
+  return __h;
+}
+
+template <size_t _Size>
+class __bitset<1, _Size> {
+public:
+  typedef ptrdiff_t difference_type;
+  typedef size_t size_type;
+  typedef size_type __storage_type;
+
+protected:
+  typedef __bitset __self;
+  typedef __storage_type* __storage_pointer;
+  typedef const __storage_type* __const_storage_pointer;
+  static const unsigned __bits_per_word = static_cast<unsigned>(sizeof(__storage_type) * CHAR_BIT);
+
+  friend class __bit_reference<__bitset>;
+  friend class __bit_const_reference<__bitset>;
+  friend class __bit_iterator<__bitset, false>;
+  friend class __bit_iterator<__bitset, true>;
+  friend struct __bit_array<__bitset>;
+
+  __storage_type __first_;
+
+  typedef __bit_reference<__bitset> reference;
+  typedef __bit_const_reference<__bitset> const_reference;
+  typedef __bit_iterator<__bitset, false> iterator;
+  typedef __bit_iterator<__bitset, true> const_iterator;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR __bitset() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI explicit _LIBCPP_CONSTEXPR __bitset(unsigned long long __v) _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 reference __make_ref(size_t __pos) _NOEXCEPT {
+    return reference(&__first_, __storage_type(1) << __pos);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR const_reference __make_ref(size_t __pos) const _NOEXCEPT {
+    return const_reference(&__first_, __storage_type(1) << __pos);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 iterator __make_iter(size_t __pos) _NOEXCEPT {
+    return iterator(&__first_ + __pos / __bits_per_word, __pos % __bits_per_word);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 const_iterator __make_iter(size_t __pos) const _NOEXCEPT {
+    return const_iterator(&__first_ + __pos / __bits_per_word, __pos % __bits_per_word);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator&=(const __bitset& __v) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator|=(const __bitset& __v) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator^=(const __bitset& __v) _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void flip() _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long to_ulong() const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong() const;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool all() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool any() const _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI size_t __hash_code() const _NOEXCEPT;
+};
+
+template <size_t _Size>
+inline _LIBCPP_CONSTEXPR __bitset<1, _Size>::__bitset() _NOEXCEPT : __first_(0) {}
+
+template <size_t _Size>
+inline _LIBCPP_CONSTEXPR __bitset<1, _Size>::__bitset(unsigned long long __v) _NOEXCEPT
+    : __first_(_Size == __bits_per_word ? static_cast<__storage_type>(__v)
+                                        : static_cast<__storage_type>(__v) & ((__storage_type(1) << _Size) - 1)) {}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+__bitset<1, _Size>::operator&=(const __bitset& __v) _NOEXCEPT {
+  __first_ &= __v.__first_;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+__bitset<1, _Size>::operator|=(const __bitset& __v) _NOEXCEPT {
+  __first_ |= __v.__first_;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+__bitset<1, _Size>::operator^=(const __bitset& __v) _NOEXCEPT {
+  __first_ ^= __v.__first_;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void __bitset<1, _Size>::flip() _NOEXCEPT {
+  __storage_type __m = ~__storage_type(0) >> (__bits_per_word - _Size);
+  __first_           = ~__first_;
+  __first_ &= __m;
+}
+
+template <size_t _Size>
+inline _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long __bitset<1, _Size>::to_ulong() const {
+  return __first_;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long __bitset<1, _Size>::to_ullong() const {
+  return __first_;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool __bitset<1, _Size>::all() const _NOEXCEPT {
+  __storage_type __m = ~__storage_type(0) >> (__bits_per_word - _Size);
+  return !(~__first_ & __m);
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool __bitset<1, _Size>::any() const _NOEXCEPT {
+  __storage_type __m = ~__storage_type(0) >> (__bits_per_word - _Size);
+  return __first_ & __m;
+}
+
+template <size_t _Size>
+inline size_t __bitset<1, _Size>::__hash_code() const _NOEXCEPT {
+  return __first_;
+}
+
+template <>
+class __bitset<0, 0> {
+public:
+  typedef ptrdiff_t difference_type;
+  typedef size_t size_type;
+  typedef size_type __storage_type;
+
+protected:
+  typedef __bitset __self;
+  typedef __storage_type* __storage_pointer;
+  typedef const __storage_type* __const_storage_pointer;
+  static const unsigned __bits_per_word = static_cast<unsigned>(sizeof(__storage_type) * CHAR_BIT);
+
+  friend class __bit_reference<__bitset>;
+  friend class __bit_const_reference<__bitset>;
+  friend class __bit_iterator<__bitset, false>;
+  friend class __bit_iterator<__bitset, true>;
+  friend struct __bit_array<__bitset>;
+
+  typedef __bit_reference<__bitset> reference;
+  typedef __bit_const_reference<__bitset> const_reference;
+  typedef __bit_iterator<__bitset, false> iterator;
+  typedef __bit_iterator<__bitset, true> const_iterator;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR __bitset() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI explicit _LIBCPP_CONSTEXPR __bitset(unsigned long long) _NOEXCEPT;
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 reference __make_ref(size_t) _NOEXCEPT {
+    return reference(nullptr, 1);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR const_reference __make_ref(size_t) const _NOEXCEPT {
+    return const_reference(nullptr, 1);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 iterator __make_iter(size_t) _NOEXCEPT {
+    return iterator(nullptr, 0);
+  }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 const_iterator __make_iter(size_t) const _NOEXCEPT {
+    return const_iterator(nullptr, 0);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator&=(const __bitset&) _NOEXCEPT {}
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator|=(const __bitset&) _NOEXCEPT {}
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void operator^=(const __bitset&) _NOEXCEPT {}
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void flip() _NOEXCEPT {}
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long to_ulong() const { return 0; }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong() const { return 0; }
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool all() const _NOEXCEPT { return true; }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool any() const _NOEXCEPT { return false; }
+
+  _LIBCPP_HIDE_FROM_ABI size_t __hash_code() const _NOEXCEPT { return 0; }
+};
+
+inline _LIBCPP_CONSTEXPR __bitset<0, 0>::__bitset() _NOEXCEPT {}
+
+inline _LIBCPP_CONSTEXPR __bitset<0, 0>::__bitset(unsigned long long) _NOEXCEPT {}
+
+template <size_t _Size>
+class _LIBCPP_TEMPLATE_VIS bitset;
+template <size_t _Size>
+struct hash<bitset<_Size> >;
+
+template <size_t _Size>
+class _LIBCPP_TEMPLATE_VIS bitset
+    : private __bitset<_Size == 0 ? 0 : (_Size - 1) / (sizeof(size_t) * CHAR_BIT) + 1, _Size> {
+public:
+  static const unsigned __n_words = _Size == 0 ? 0 : (_Size - 1) / (sizeof(size_t) * CHAR_BIT) + 1;
+  typedef __bitset<__n_words, _Size> base;
+
+public:
+  typedef typename base::reference reference;
+  typedef typename base::const_reference const_reference;
+
+  // 23.3.5.1 constructors:
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR bitset() _NOEXCEPT {}
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR bitset(unsigned long long __v) _NOEXCEPT : base(__v) {}
+  template <class _CharT, __enable_if_t<_IsCharLikeType<_CharT>::value, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 explicit bitset(
+      const _CharT* __str,
+#if _LIBCPP_STD_VER >= 26
+      typename basic_string_view<_CharT>::size_type __n = basic_string_view<_CharT>::npos,
+#else
+      typename basic_string<_CharT>::size_type __n = basic_string<_CharT>::npos,
+#endif
+      _CharT __zero = _CharT('0'),
+      _CharT __one  = _CharT('1')) {
+
+    size_t __rlen = std::min(__n, char_traits<_CharT>::length(__str));
+    __init_from_string_view(basic_string_view<_CharT>(__str, __rlen), __zero, __one);
+  }
+#if _LIBCPP_STD_VER >= 26
+  template <class _CharT, class _Traits>
+  _LIBCPP_HIDE_FROM_ABI constexpr explicit bitset(
+      basic_string_view<_CharT, _Traits> __str,
+      typename basic_string_view<_CharT, _Traits>::size_type __pos = 0,
+      typename basic_string_view<_CharT, _Traits>::size_type __n   = basic_string_view<_CharT, _Traits>::npos,
+      _CharT __zero                                                = _CharT('0'),
+      _CharT __one                                                 = _CharT('1')) {
+    if (__pos > __str.size())
+      __throw_out_of_range("bitset string pos out of range");
+
+    size_t __rlen = std::min(__n, __str.size() - __pos);
+    __init_from_string_view(basic_string_view<_CharT, _Traits>(__str.data() + __pos, __rlen), __zero, __one);
+  }
+#endif
+  template <class _CharT, class _Traits, class _Allocator>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 explicit bitset(
+      const basic_string<_CharT, _Traits, _Allocator>& __str,
+      typename basic_string<_CharT, _Traits, _Allocator>::size_type __pos = 0,
+      typename basic_string<_CharT, _Traits, _Allocator>::size_type __n =
+          basic_string<_CharT, _Traits, _Allocator>::npos,
+      _CharT __zero = _CharT('0'),
+      _CharT __one  = _CharT('1')) {
+    if (__pos > __str.size())
+      std::__throw_out_of_range("bitset string pos out of range");
+
+    size_t __rlen = std::min(__n, __str.size() - __pos);
+    __init_from_string_view(basic_string_view<_CharT, _Traits>(__str.data() + __pos, __rlen), __zero, __one);
+  }
+
+  // 23.3.5.2 bitset operations:
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& operator&=(const bitset& __rhs) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& operator|=(const bitset& __rhs) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& operator^=(const bitset& __rhs) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& operator<<=(size_t __pos) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& operator>>=(size_t __pos) _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& set() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& set(size_t __pos, bool __val = true);
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& reset() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& reset(size_t __pos);
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset operator~() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& flip() _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset& flip(size_t __pos);
+
+  // element access:
+#ifdef _LIBCPP_ABI_BITSET_VECTOR_BOOL_CONST_SUBSCRIPT_RETURN_BOOL
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR bool operator[](size_t __p) const { return base::__make_ref(__p); }
+#else
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR const_reference operator[](size_t __p) const { return base::__make_ref(__p); }
+#endif
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 reference operator[](size_t __p) { return base::__make_ref(__p); }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long to_ulong() const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long to_ullong() const;
+  template <class _CharT, class _Traits, class _Allocator>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<_CharT, _Traits, _Allocator>
+  to_string(_CharT __zero = _CharT('0'), _CharT __one = _CharT('1')) const;
+  template <class _CharT, class _Traits>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<_CharT, _Traits, allocator<_CharT> >
+  to_string(_CharT __zero = _CharT('0'), _CharT __one = _CharT('1')) const;
+  template <class _CharT>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<_CharT, char_traits<_CharT>, allocator<_CharT> >
+  to_string(_CharT __zero = _CharT('0'), _CharT __one = _CharT('1')) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<char, char_traits<char>, allocator<char> >
+  to_string(char __zero = '0', char __one = '1') const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 size_t count() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR size_t size() const _NOEXCEPT { return _Size; }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool operator==(const bitset& __rhs) const _NOEXCEPT;
+#if _LIBCPP_STD_VER <= 17
+  _LIBCPP_HIDE_FROM_ABI bool operator!=(const bitset& __rhs) const _NOEXCEPT;
+#endif
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool test(size_t __pos) const;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool all() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool any() const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool none() const _NOEXCEPT { return !any(); }
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset operator<<(size_t __pos) const _NOEXCEPT;
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset operator>>(size_t __pos) const _NOEXCEPT;
+
+private:
+  template <class _CharT, class _Traits>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 void
+  __init_from_string_view(basic_string_view<_CharT, _Traits> __str, _CharT __zero, _CharT __one) {
+    for (size_t __i = 0; __i < __str.size(); ++__i)
+      if (!_Traits::eq(__str[__i], __zero) && !_Traits::eq(__str[__i], __one))
+        std::__throw_invalid_argument("bitset string ctor has invalid argument");
+
+    size_t __mp = std::min(__str.size(), _Size);
+    size_t __i  = 0;
+    for (; __i < __mp; ++__i) {
+      _CharT __c   = __str[__mp - 1 - __i];
+      (*this)[__i] = _Traits::eq(__c, __one);
+    }
+    std::fill(base::__make_iter(__i), base::__make_iter(_Size), false);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI size_t __hash_code() const _NOEXCEPT { return base::__hash_code(); }
+
+  friend struct hash<bitset>;
+};
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>&
+bitset<_Size>::operator&=(const bitset& __rhs) _NOEXCEPT {
+  base::operator&=(__rhs);
+  return *this;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>&
+bitset<_Size>::operator|=(const bitset& __rhs) _NOEXCEPT {
+  base::operator|=(__rhs);
+  return *this;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>&
+bitset<_Size>::operator^=(const bitset& __rhs) _NOEXCEPT {
+  base::operator^=(__rhs);
+  return *this;
+}
+
+template <size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::operator<<=(size_t __pos) _NOEXCEPT {
+  __pos = std::min(__pos, _Size);
+  std::copy_backward(base::__make_iter(0), base::__make_iter(_Size - __pos), base::__make_iter(_Size));
+  std::fill_n(base::__make_iter(0), __pos, false);
+  return *this;
+}
+
+template <size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::operator>>=(size_t __pos) _NOEXCEPT {
+  __pos = std::min(__pos, _Size);
+  std::copy(base::__make_iter(__pos), base::__make_iter(_Size), base::__make_iter(0));
+  std::fill_n(base::__make_iter(_Size - __pos), __pos, false);
+  return *this;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::set() _NOEXCEPT {
+  std::fill_n(base::__make_iter(0), _Size, true);
+  return *this;
+}
+
+template <size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::set(size_t __pos, bool __val) {
+  if (__pos >= _Size)
+    __throw_out_of_range("bitset set argument out of range");
+
+  (*this)[__pos] = __val;
+  return *this;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::reset() _NOEXCEPT {
+  std::fill_n(base::__make_iter(0), _Size, false);
+  return *this;
+}
+
+template <size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::reset(size_t __pos) {
+  if (__pos >= _Size)
+    __throw_out_of_range("bitset reset argument out of range");
+
+  (*this)[__pos] = false;
+  return *this;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size> bitset<_Size>::operator~() const _NOEXCEPT {
+  bitset __x(*this);
+  __x.flip();
+  return __x;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::flip() _NOEXCEPT {
+  base::flip();
+  return *this;
+}
+
+template <size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>& bitset<_Size>::flip(size_t __pos) {
+  if (__pos >= _Size)
+    __throw_out_of_range("bitset flip argument out of range");
+
+  reference __r = base::__make_ref(__pos);
+  __r           = ~__r;
+  return *this;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long bitset<_Size>::to_ulong() const {
+  return base::to_ulong();
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 unsigned long long bitset<_Size>::to_ullong() const {
+  return base::to_ullong();
+}
+
+template <size_t _Size>
+template <class _CharT, class _Traits, class _Allocator>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<_CharT, _Traits, _Allocator>
+bitset<_Size>::to_string(_CharT __zero, _CharT __one) const {
+  basic_string<_CharT, _Traits, _Allocator> __r(_Size, __zero);
+  for (size_t __i = 0; __i != _Size; ++__i) {
+    if ((*this)[__i])
+      __r[_Size - 1 - __i] = __one;
+  }
+  return __r;
+}
+
+template <size_t _Size>
+template <class _CharT, class _Traits>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<_CharT, _Traits, allocator<_CharT> >
+bitset<_Size>::to_string(_CharT __zero, _CharT __one) const {
+  return to_string<_CharT, _Traits, allocator<_CharT> >(__zero, __one);
+}
+
+template <size_t _Size>
+template <class _CharT>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<_CharT, char_traits<_CharT>, allocator<_CharT> >
+bitset<_Size>::to_string(_CharT __zero, _CharT __one) const {
+  return to_string<_CharT, char_traits<_CharT>, allocator<_CharT> >(__zero, __one);
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 basic_string<char, char_traits<char>, allocator<char> >
+bitset<_Size>::to_string(char __zero, char __one) const {
+  return to_string<char, char_traits<char>, allocator<char> >(__zero, __one);
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 size_t bitset<_Size>::count() const _NOEXCEPT {
+  return static_cast<size_t>(std::count(base::__make_iter(0), base::__make_iter(_Size), true));
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool
+bitset<_Size>::operator==(const bitset& __rhs) const _NOEXCEPT {
+  return std::equal(base::__make_iter(0), base::__make_iter(_Size), __rhs.__make_iter(0));
+}
+
+#if _LIBCPP_STD_VER <= 17
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI bool bitset<_Size>::operator!=(const bitset& __rhs) const _NOEXCEPT {
+  return !(*this == __rhs);
+}
+
 #endif
 
-#endif /* _GLIBCXX_BITSET */
+template <size_t _Size>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool bitset<_Size>::test(size_t __pos) const {
+  if (__pos >= _Size)
+    __throw_out_of_range("bitset test argument out of range");
+
+  return (*this)[__pos];
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool bitset<_Size>::all() const _NOEXCEPT {
+  return base::all();
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bool bitset<_Size>::any() const _NOEXCEPT {
+  return base::any();
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>
+bitset<_Size>::operator<<(size_t __pos) const _NOEXCEPT {
+  bitset __r = *this;
+  __r <<= __pos;
+  return __r;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>
+bitset<_Size>::operator>>(size_t __pos) const _NOEXCEPT {
+  bitset __r = *this;
+  __r >>= __pos;
+  return __r;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>
+operator&(const bitset<_Size>& __x, const bitset<_Size>& __y) _NOEXCEPT {
+  bitset<_Size> __r = __x;
+  __r &= __y;
+  return __r;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>
+operator|(const bitset<_Size>& __x, const bitset<_Size>& __y) _NOEXCEPT {
+  bitset<_Size> __r = __x;
+  __r |= __y;
+  return __r;
+}
+
+template <size_t _Size>
+inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX23 bitset<_Size>
+operator^(const bitset<_Size>& __x, const bitset<_Size>& __y) _NOEXCEPT {
+  bitset<_Size> __r = __x;
+  __r ^= __y;
+  return __r;
+}
+
+template <size_t _Size>
+struct _LIBCPP_TEMPLATE_VIS hash<bitset<_Size> > : public __unary_function<bitset<_Size>, size_t> {
+  _LIBCPP_HIDE_FROM_ABI size_t operator()(const bitset<_Size>& __bs) const _NOEXCEPT { return __bs.__hash_code(); }
+};
+
+template <class _CharT, class _Traits, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI basic_istream<_CharT, _Traits>&
+operator>>(basic_istream<_CharT, _Traits>& __is, bitset<_Size>& __x);
+
+template <class _CharT, class _Traits, size_t _Size>
+_LIBCPP_HIDE_FROM_ABI basic_ostream<_CharT, _Traits>&
+operator<<(basic_ostream<_CharT, _Traits>& __os, const bitset<_Size>& __x);
+
+_LIBCPP_END_NAMESPACE_STD
+
+_LIBCPP_POP_MACROS
+
+#if !defined(_LIBCPP_REMOVE_TRANSITIVE_INCLUDES) && _LIBCPP_STD_VER <= 20
+#  include <concepts>
+#  include <cstdlib>
+#  include <type_traits>
+#endif
+
+#endif // _LIBCPP_BITSET

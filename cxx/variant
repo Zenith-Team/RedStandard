@@ -1,1970 +1,1650 @@
-// <variant> -*- C++ -*-
-
-// Copyright (C) 2016-2024 Free Software Foundation, Inc.
+// -*- C++ -*-
+//===----------------------------------------------------------------------===//
 //
-// This file is part of the GNU ISO C++ Library.  This library is free
-// software; you can redistribute it and/or modify it under the
-// terms of the GNU General Public License as published by the
-// Free Software Foundation; either version 3, or (at your option)
-// any later version.
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
 
-// This library is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+#ifndef _LIBCPP_VARIANT
+#define _LIBCPP_VARIANT
 
-// Under Section 7 of GPL version 3, you are granted additional
-// permissions described in the GCC Runtime Library Exception, version
-// 3.1, as published by the Free Software Foundation.
+/*
+   variant synopsis
 
-// You should have received a copy of the GNU General Public License and
-// a copy of the GCC Runtime Library Exception along with this program;
-// see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
-// <http://www.gnu.org/licenses/>.
+namespace std {
 
-/** @file variant
- *  This is the `<variant>` C++ Library header.
- */
+  // 20.7.2, class template variant
+  template <class... Types>
+  class variant {
+  public:
 
-#ifndef _GLIBCXX_VARIANT
-#define _GLIBCXX_VARIANT 1
+    // 20.7.2.1, constructors
+    constexpr variant() noexcept(see below);
+    constexpr variant(const variant&);
+    constexpr variant(variant&&) noexcept(see below);
 
-#pragma GCC system_header
+    template <class T> constexpr variant(T&&) noexcept(see below);
 
-#define __glibcxx_want_freestanding_variant
-#define __glibcxx_want_variant
-#include <bits/version.h>
+    template <class T, class... Args>
+    constexpr explicit variant(in_place_type_t<T>, Args&&...);
 
-#ifdef __cpp_lib_variant // C++ >= 17
-#include <initializer_list>
-#include <type_traits>
-#include <bits/enable_special_members.h>
-#include <bits/exception_defines.h>
-#include <bits/functional_hash.h>
-#include <bits/invoke.h>
-#include <bits/parse_numbers.h> // _Select_int
-#include <bits/stl_iterator_base_funcs.h>
-#include <bits/stl_construct.h>
-#include <bits/utility.h> // in_place_index_t
-#if __cplusplus >= 202002L
-# include <compare>
-#endif
+    template <class T, class U, class... Args>
+    constexpr explicit variant(
+        in_place_type_t<T>, initializer_list<U>, Args&&...);
 
-// C++ < 20 || __cpp_concepts < 202002L || __cpp_constexpr < 201811L
-#if __cpp_lib_variant < 202106L
-# include <ext/aligned_buffer.h> // Use __aligned_membuf instead of union.
-#endif
+    template <size_t I, class... Args>
+    constexpr explicit variant(in_place_index_t<I>, Args&&...);
 
+    template <size_t I, class U, class... Args>
+    constexpr explicit variant(
+        in_place_index_t<I>, initializer_list<U>, Args&&...);
 
-namespace std _GLIBCXX_VISIBILITY(default)
-{
-_GLIBCXX_BEGIN_NAMESPACE_VERSION
+    // 20.7.2.2, destructor
+    constexpr ~variant();                                             // constexpr since c++20
 
-  template<typename... _Types> class tuple;
-  template<typename... _Types> class variant;
-  template <typename> struct hash;
+    // 20.7.2.3, assignment
+    constexpr variant& operator=(const variant&);
+    constexpr variant& operator=(variant&&) noexcept(see below);
 
-  template<typename _Variant>
-    struct variant_size;
+    template <class T>
+    constexpr variant& operator=(T&&) noexcept(see below);            // constexpr since c++20
 
-  template<typename _Variant>
-    struct variant_size<const _Variant> : variant_size<_Variant> {};
+    // 20.7.2.4, modifiers
+    template <class T, class... Args>
+    constexpr T& emplace(Args&&...);                                  // constexpr since c++20
 
-  template<typename _Variant>
-    struct variant_size<volatile _Variant> : variant_size<_Variant> {};
+    template <class T, class U, class... Args>
+    constexpr T& emplace(initializer_list<U>, Args&&...);             // constexpr since c++20
 
-  template<typename _Variant>
-    struct variant_size<const volatile _Variant> : variant_size<_Variant> {};
+    template <size_t I, class... Args>
+    constexpr variant_alternative_t<I, variant>& emplace(Args&&...);  // constexpr since c++20
 
-  template<typename... _Types>
-    struct variant_size<variant<_Types...>>
-    : std::integral_constant<size_t, sizeof...(_Types)> {};
+    template <size_t I, class U, class...  Args>
+    constexpr variant_alternative_t<I, variant>&
+        emplace(initializer_list<U>, Args&&...);                      // constexpr since c++20
 
-  template<typename _Variant>
-    inline constexpr size_t variant_size_v = variant_size<_Variant>::value;
+    // 20.7.2.5, value status
+    constexpr bool valueless_by_exception() const noexcept;
+    constexpr size_t index() const noexcept;
 
-  template<typename... _Types>
-    inline constexpr size_t
-    variant_size_v<variant<_Types...>> = sizeof...(_Types);
+    // 20.7.2.6, swap
+    void swap(variant&) noexcept(see below);
 
-  template<typename... _Types>
-    inline constexpr size_t
-    variant_size_v<const variant<_Types...>> = sizeof...(_Types);
+    // [variant.visit], visitation
+    template<class Self, class Visitor>
+      constexpr decltype(auto) visit(this Self&&, Visitor&&); // Since C++26
+    template<class R, class Self, class Visitor>
+      constexpr R visit(this Self&&, Visitor&&);              // Since C++26
+  };
 
-  template<size_t _Np, typename _Variant>
-    struct variant_alternative;
+  // 20.7.3, variant helper classes
+  template <class T> struct variant_size; // undefined
 
-  template<size_t _Np, typename... _Types>
-    struct variant_alternative<_Np, variant<_Types...>>
-    {
-      static_assert(_Np < sizeof...(_Types));
+  template <class T>
+  inline constexpr size_t variant_size_v = variant_size<T>::value;
 
-      using type = typename _Nth_type<_Np, _Types...>::type;
-    };
+  template <class T> struct variant_size<const T>;
+  template <class T> struct variant_size<volatile T>;
+  template <class T> struct variant_size<const volatile T>;
 
-  template<size_t _Np, typename _Variant>
-    using variant_alternative_t =
-      typename variant_alternative<_Np, _Variant>::type;
+  template <class... Types>
+  struct variant_size<variant<Types...>>;
 
-  template<size_t _Np, typename _Variant>
-    struct variant_alternative<_Np, const _Variant>
-    { using type = const variant_alternative_t<_Np, _Variant>; };
+  template <size_t I, class T> struct variant_alternative; // undefined
 
-  template<size_t _Np, typename _Variant>
-    struct variant_alternative<_Np, volatile _Variant>
-    { using type = volatile variant_alternative_t<_Np, _Variant>; };
+  template <size_t I, class T>
+  using variant_alternative_t = typename variant_alternative<I, T>::type;
 
-  template<size_t _Np, typename _Variant>
-    struct variant_alternative<_Np, const volatile _Variant>
-    { using type = const volatile variant_alternative_t<_Np, _Variant>; };
+  template <size_t I, class T> struct variant_alternative<I, const T>;
+  template <size_t I, class T> struct variant_alternative<I, volatile T>;
+  template <size_t I, class T> struct variant_alternative<I, const volatile T>;
+
+  template <size_t I, class... Types>
+  struct variant_alternative<I, variant<Types...>>;
 
   inline constexpr size_t variant_npos = -1;
 
-  template<size_t _Np, typename... _Types>
-    constexpr variant_alternative_t<_Np, variant<_Types...>>&
-    get(variant<_Types...>&);
+  // 20.7.4, value access
+  template <class T, class... Types>
+  constexpr bool holds_alternative(const variant<Types...>&) noexcept;
 
-  template<size_t _Np, typename... _Types>
-    constexpr variant_alternative_t<_Np, variant<_Types...>>&&
-    get(variant<_Types...>&&);
+  template <size_t I, class... Types>
+  constexpr variant_alternative_t<I, variant<Types...>>&
+  get(variant<Types...>&);
 
-  template<size_t _Np, typename... _Types>
-    constexpr variant_alternative_t<_Np, variant<_Types...>> const&
-    get(const variant<_Types...>&);
+  template <size_t I, class... Types>
+  constexpr variant_alternative_t<I, variant<Types...>>&&
+  get(variant<Types...>&&);
 
-  template<size_t _Np, typename... _Types>
-    constexpr variant_alternative_t<_Np, variant<_Types...>> const&&
-    get(const variant<_Types...>&&);
+  template <size_t I, class... Types>
+  constexpr variant_alternative_t<I, variant<Types...>> const&
+  get(const variant<Types...>&);
 
-  template<typename _Result_type, typename _Visitor, typename... _Variants>
-    constexpr decltype(auto)
-    __do_visit(_Visitor&& __visitor, _Variants&&... __variants);
+  template <size_t I, class... Types>
+  constexpr variant_alternative_t<I, variant<Types...>> const&&
+  get(const variant<Types...>&&);
 
-  template <typename... _Types, typename _Tp>
-    _GLIBCXX20_CONSTEXPR
-    decltype(auto)
-    __variant_cast(_Tp&& __rhs)
-    {
-      if constexpr (is_lvalue_reference_v<_Tp>)
-	{
-	  if constexpr (is_const_v<remove_reference_t<_Tp>>)
-	    return static_cast<const variant<_Types...>&>(__rhs);
-	  else
-	    return static_cast<variant<_Types...>&>(__rhs);
-	}
-      else
-        return static_cast<variant<_Types...>&&>(__rhs);
-    }
+  template <class T, class...  Types>
+  constexpr T& get(variant<Types...>&);
 
-namespace __detail
-{
-namespace __variant
-{
-  // used for raw visitation
-  struct __variant_cookie {};
-  // used for raw visitation with indices passed in
-  struct __variant_idx_cookie { using type = __variant_idx_cookie; };
-  // Used to enable deduction (and same-type checking) for std::visit:
-  template<typename _Tp> struct __deduce_visit_result { using type = _Tp; };
+  template <class T, class... Types>
+  constexpr T&& get(variant<Types...>&&);
 
-  // Visit variants that might be valueless.
-  template<typename _Visitor, typename... _Variants>
-    constexpr void
-    __raw_visit(_Visitor&& __visitor, _Variants&&... __variants)
-    {
-      std::__do_visit<__variant_cookie>(std::forward<_Visitor>(__visitor),
-				        std::forward<_Variants>(__variants)...);
-    }
+  template <class T, class... Types>
+  constexpr const T& get(const variant<Types...>&);
 
-  // Visit variants that might be valueless, passing indices to the visitor.
-  template<typename _Visitor, typename... _Variants>
-    constexpr void
-    __raw_idx_visit(_Visitor&& __visitor, _Variants&&... __variants)
-    {
-      std::__do_visit<__variant_idx_cookie>(std::forward<_Visitor>(__visitor),
-	  std::forward<_Variants>(__variants)...);
-    }
+  template <class T, class... Types>
+  constexpr const T&& get(const variant<Types...>&&);
 
-  // The __as function templates implement the exposition-only "as-variant"
+  template <size_t I, class... Types>
+  constexpr add_pointer_t<variant_alternative_t<I, variant<Types...>>>
+  get_if(variant<Types...>*) noexcept;
 
-  template<typename... _Types>
-    constexpr std::variant<_Types...>&
-    __as(std::variant<_Types...>& __v) noexcept
-    { return __v; }
+  template <size_t I, class... Types>
+  constexpr add_pointer_t<const variant_alternative_t<I, variant<Types...>>>
+  get_if(const variant<Types...>*) noexcept;
 
-  template<typename... _Types>
-    constexpr const std::variant<_Types...>&
-    __as(const std::variant<_Types...>& __v) noexcept
-    { return __v; }
+  template <class T, class... Types>
+  constexpr add_pointer_t<T>
+  get_if(variant<Types...>*) noexcept;
 
-  template<typename... _Types>
-    constexpr std::variant<_Types...>&&
-    __as(std::variant<_Types...>&& __v) noexcept
-    { return std::move(__v); }
+  template <class T, class... Types>
+  constexpr add_pointer_t<const T>
+  get_if(const variant<Types...>*) noexcept;
 
-  template<typename... _Types>
-    constexpr const std::variant<_Types...>&&
-    __as(const std::variant<_Types...>&& __v) noexcept
-    { return std::move(__v); }
+  // 20.7.5, relational operators
+  template <class... Types>
+  constexpr bool operator==(const variant<Types...>&, const variant<Types...>&);
 
-  // For C++17:
-  // _Uninitialized<T> is guaranteed to be a trivially destructible type,
-  // even if T is not.
-  // For C++20:
-  // _Uninitialized<T> is trivially destructible iff T is, so _Variant_union
-  // needs a constrained non-trivial destructor.
-  template<typename _Type, bool = std::is_trivially_destructible_v<_Type>>
-    struct _Uninitialized;
+  template <class... Types>
+  constexpr bool operator!=(const variant<Types...>&, const variant<Types...>&);
 
-  template<typename _Type>
-    struct _Uninitialized<_Type, true>
-    {
-      template<typename... _Args>
-	constexpr
-	_Uninitialized(in_place_index_t<0>, _Args&&... __args)
-	: _M_storage(std::forward<_Args>(__args)...)
-	{ }
+  template <class... Types>
+  constexpr bool operator<(const variant<Types...>&, const variant<Types...>&);
 
-      constexpr const _Type& _M_get() const & noexcept
-      { return _M_storage; }
+  template <class... Types>
+  constexpr bool operator>(const variant<Types...>&, const variant<Types...>&);
 
-      constexpr _Type& _M_get() & noexcept
-      { return _M_storage; }
+  template <class... Types>
+  constexpr bool operator<=(const variant<Types...>&, const variant<Types...>&);
 
-      constexpr const _Type&& _M_get() const && noexcept
-      { return std::move(_M_storage); }
+  template <class... Types>
+  constexpr bool operator>=(const variant<Types...>&, const variant<Types...>&);
 
-      constexpr _Type&& _M_get() && noexcept
-      { return std::move(_M_storage); }
+  template <class... Types> requires (three_way_comparable<Types> && ...)
+  constexpr common_comparison_category_t<compare_three_way_result_t<Types>...>
+    operator<=>(const variant<Types...>&, const variant<Types...>&);           // since C++20
 
-      _Type _M_storage;
-    };
+  // 20.7.6, visitation
+  template <class Visitor, class... Variants>
+  constexpr see below visit(Visitor&&, Variants&&...);
 
-  template<typename _Type>
-    struct _Uninitialized<_Type, false>
-    {
-#if __cpp_lib_variant >= 202106L
-      template<typename... _Args>
-	constexpr
-	_Uninitialized(in_place_index_t<0>, _Args&&... __args)
-	: _M_storage(std::forward<_Args>(__args)...)
-	{ }
+  template <class R, class Visitor, class... Variants>
+  constexpr R visit(Visitor&&, Variants&&...); // since C++20
 
-      constexpr ~_Uninitialized() { }
+  // 20.7.7, class monostate
+  struct monostate;
 
-      _Uninitialized(const _Uninitialized&) = default;
-      _Uninitialized(_Uninitialized&&) = default;
-      _Uninitialized& operator=(const _Uninitialized&) = default;
-      _Uninitialized& operator=(_Uninitialized&&) = default;
+  // 20.7.8, monostate relational operators
+  constexpr bool operator==(monostate, monostate) noexcept;
+  constexpr bool operator!=(monostate, monostate) noexcept;             // until C++20
+  constexpr bool operator<(monostate, monostate) noexcept;              // until C++20
+  constexpr bool operator>(monostate, monostate) noexcept;              // until C++20
+  constexpr bool operator<=(monostate, monostate) noexcept;             // until C++20
+  constexpr bool operator>=(monostate, monostate) noexcept;             // until C++20
+  constexpr strong_ordering operator<=>(monostate, monostate) noexcept; // since C++20
 
-      constexpr const _Type& _M_get() const & noexcept
-      { return _M_storage; }
+  // 20.7.9, specialized algorithms
+  template <class... Types>
+  void swap(variant<Types...>&, variant<Types...>&) noexcept(see below);
 
-      constexpr _Type& _M_get() & noexcept
-      { return _M_storage; }
+  // 20.7.10, class bad_variant_access
+  class bad_variant_access;
 
-      constexpr const _Type&& _M_get() const && noexcept
-      { return std::move(_M_storage); }
+  // 20.7.11, hash support
+  template <class T> struct hash;
+  template <class... Types> struct hash<variant<Types...>>;
+  template <> struct hash<monostate>;
 
-      constexpr _Type&& _M_get() && noexcept
-      { return std::move(_M_storage); }
-
-      struct _Empty_byte { };
-
-      union {
-	_Empty_byte _M_empty;
-	_Type _M_storage;
-      };
-#else
-      template<typename... _Args>
-	constexpr
-	_Uninitialized(in_place_index_t<0>, _Args&&... __args)
-	{
-	  ::new ((void*)std::addressof(_M_storage))
-	    _Type(std::forward<_Args>(__args)...);
-	}
-
-      const _Type& _M_get() const & noexcept
-      { return *_M_storage._M_ptr(); }
-
-      _Type& _M_get() & noexcept
-      { return *_M_storage._M_ptr(); }
-
-      const _Type&& _M_get() const && noexcept
-      { return std::move(*_M_storage._M_ptr()); }
-
-      _Type&& _M_get() && noexcept
-      { return std::move(*_M_storage._M_ptr()); }
-
-      __gnu_cxx::__aligned_membuf<_Type> _M_storage;
-#endif
-    };
-
-  template<size_t _Np, typename _Union>
-    constexpr decltype(auto)
-    __get_n(_Union&& __u) noexcept
-    {
-      if constexpr (_Np == 0)
-	return std::forward<_Union>(__u)._M_first._M_get();
-      else if constexpr (_Np == 1)
-	return std::forward<_Union>(__u)._M_rest._M_first._M_get();
-      else if constexpr (_Np == 2)
-	return std::forward<_Union>(__u)._M_rest._M_rest._M_first._M_get();
-      else
-	return __variant::__get_n<_Np - 3>(
-		 std::forward<_Union>(__u)._M_rest._M_rest._M_rest);
-    }
-
-  // Returns the typed storage for __v.
-  template<size_t _Np, typename _Variant>
-    constexpr decltype(auto)
-    __get(_Variant&& __v) noexcept
-    { return __variant::__get_n<_Np>(std::forward<_Variant>(__v)._M_u); }
-
-  // Gets the _Uninitialized to construct into for __u.
-  template<size_t _Np, typename _Union>
-    constexpr decltype(auto)
-    __construct_n(_Union& __u) noexcept
-    {
-      if constexpr (_Np == 0)
-	return &__u._M_first;
-      else if constexpr (_Np == 1)
-	{
-	  std::_Construct(&__u._M_rest);
-	  return &__u._M_rest._M_first;
-	}
-      else if constexpr (_Np == 2)
-	{
-	  std::_Construct(&__u._M_rest);
-	  std::_Construct(&__u._M_rest._M_rest);
-	  return &__u._M_rest._M_rest._M_first;
-	}
-      else
-	{
-	  std::_Construct(&__u._M_rest);
-	  std::_Construct(&__u._M_rest._M_rest);
-	  std::_Construct(&__u._M_rest._M_rest._M_rest);
-	  return __variant::__construct_n<_Np - 3>(__u._M_rest._M_rest._M_rest);
-	}
-    }
-
-  template<typename... _Types>
-    struct _Traits
-    {
-      static constexpr bool _S_default_ctor =
-	  is_default_constructible_v<typename _Nth_type<0, _Types...>::type>;
-      static constexpr bool _S_copy_ctor =
-	  (is_copy_constructible_v<_Types> && ...);
-      static constexpr bool _S_move_ctor =
-	  (is_move_constructible_v<_Types> && ...);
-      static constexpr bool _S_copy_assign =
-	  _S_copy_ctor
-	  && (is_copy_assignable_v<_Types> && ...);
-      static constexpr bool _S_move_assign =
-	  _S_move_ctor
-	  && (is_move_assignable_v<_Types> && ...);
-
-      static constexpr bool _S_trivial_dtor =
-	  (is_trivially_destructible_v<_Types> && ...);
-      static constexpr bool _S_trivial_copy_ctor =
-	  (is_trivially_copy_constructible_v<_Types> && ...);
-      static constexpr bool _S_trivial_move_ctor =
-	  (is_trivially_move_constructible_v<_Types> && ...);
-      static constexpr bool _S_trivial_copy_assign =
-	  _S_trivial_dtor && _S_trivial_copy_ctor
-	  && (is_trivially_copy_assignable_v<_Types> && ...);
-      static constexpr bool _S_trivial_move_assign =
-	  _S_trivial_dtor && _S_trivial_move_ctor
-	  && (is_trivially_move_assignable_v<_Types> && ...);
-
-      // The following nothrow traits are for non-trivial SMFs. Trivial SMFs
-      // are always nothrow.
-      static constexpr bool _S_nothrow_default_ctor =
-	  is_nothrow_default_constructible_v<
-	      typename _Nth_type<0, _Types...>::type>;
-      static constexpr bool _S_nothrow_copy_ctor = false;
-      static constexpr bool _S_nothrow_move_ctor =
-	  (is_nothrow_move_constructible_v<_Types> && ...);
-      static constexpr bool _S_nothrow_copy_assign = false;
-      static constexpr bool _S_nothrow_move_assign =
-	  _S_nothrow_move_ctor
-	  && (is_nothrow_move_assignable_v<_Types> && ...);
-    };
-
-  // Defines members and ctors.
-  template<bool __trivially_destructible, typename... _Types>
-    union _Variadic_union
-    {
-      _Variadic_union() = default;
-
-      template<size_t _Np, typename... _Args>
-	_Variadic_union(in_place_index_t<_Np>, _Args&&...) = delete;
-    };
-
-  template<bool __trivially_destructible, typename _First, typename... _Rest>
-    union _Variadic_union<__trivially_destructible, _First, _Rest...>
-    {
-      constexpr _Variadic_union() : _M_rest() { }
-
-      template<typename... _Args>
-	constexpr
-	_Variadic_union(in_place_index_t<0>, _Args&&... __args)
-	: _M_first(in_place_index<0>, std::forward<_Args>(__args)...)
-	{ }
-
-      template<size_t _Np, typename... _Args>
-	constexpr
-	_Variadic_union(in_place_index_t<_Np>, _Args&&... __args)
-	: _M_rest(in_place_index<_Np-1>, std::forward<_Args>(__args)...)
-	{ }
-
-#if __cpp_lib_variant >= 202106L
-      _Variadic_union(const _Variadic_union&) = default;
-      _Variadic_union(_Variadic_union&&) = default;
-      _Variadic_union& operator=(const _Variadic_union&) = default;
-      _Variadic_union& operator=(_Variadic_union&&) = default;
-
-      ~_Variadic_union() = default;
-
-      constexpr ~_Variadic_union()
-	requires (!__trivially_destructible)
-      { }
-#endif
-
-      _Uninitialized<_First> _M_first;
-      _Variadic_union<__trivially_destructible, _Rest...> _M_rest;
-    };
-
-  // _Never_valueless_alt is true for variant alternatives that can
-  // always be placed in a variant without it becoming valueless.
-
-  // For suitably-small, trivially copyable types we can create temporaries
-  // on the stack and then memcpy them into place.
-  template<typename _Tp>
-    struct _Never_valueless_alt
-    : __and_<bool_constant<sizeof(_Tp) <= 256>, is_trivially_copyable<_Tp>>
-    { };
-
-  // Specialize _Never_valueless_alt for other types which have a
-  // non-throwing and cheap move construction and move assignment operator,
-  // so that emplacing the type will provide the strong exception-safety
-  // guarantee, by creating and moving a temporary.
-  // Whether _Never_valueless_alt<T> is true or not affects the ABI of a
-  // variant using that alternative, so we can't change the value later!
-
-  // True if every alternative in _Types... can be emplaced in a variant
-  // without it becoming valueless. If this is true, variant<_Types...>
-  // can never be valueless, which enables some minor optimizations.
-  template <typename... _Types>
-    constexpr bool __never_valueless()
-    {
-      return _Traits<_Types...>::_S_move_assign
-	&& (_Never_valueless_alt<_Types>::value && ...);
-    }
-
-  // Defines index and the dtor, possibly trivial.
-  template<bool __trivially_destructible, typename... _Types>
-    struct _Variant_storage;
-
-  template <typename... _Types>
-    using __select_index =
-      typename __select_int::_Select_int_base<sizeof...(_Types),
-					      unsigned char,
-					      unsigned short>::type::value_type;
-
-  template<typename... _Types>
-    struct _Variant_storage<false, _Types...>
-    {
-      constexpr
-      _Variant_storage()
-      : _M_index(static_cast<__index_type>(variant_npos))
-      { }
-
-      template<size_t _Np, typename... _Args>
-	constexpr
-	_Variant_storage(in_place_index_t<_Np>, _Args&&... __args)
-	: _M_u(in_place_index<_Np>, std::forward<_Args>(__args)...),
-	_M_index{_Np}
-	{ }
-
-      constexpr void
-      _M_reset()
-      {
-	if (!_M_valid()) [[unlikely]]
-	  return;
-
-	std::__do_visit<void>([](auto&& __this_mem) mutable
-	  {
-	    std::_Destroy(std::__addressof(__this_mem));
-	  }, __variant_cast<_Types...>(*this));
-
-	_M_index = static_cast<__index_type>(variant_npos);
-      }
-
-      _GLIBCXX20_CONSTEXPR
-      ~_Variant_storage()
-      { _M_reset(); }
-
-      constexpr bool
-      _M_valid() const noexcept
-      {
-	if constexpr (__variant::__never_valueless<_Types...>())
-	  return true;
-	return this->_M_index != __index_type(variant_npos);
-      }
-
-      _Variadic_union<false, _Types...> _M_u;
-      using __index_type = __select_index<_Types...>;
-      __index_type _M_index;
-    };
-
-  template<typename... _Types>
-    struct _Variant_storage<true, _Types...>
-    {
-      constexpr
-      _Variant_storage()
-      : _M_index(static_cast<__index_type>(variant_npos))
-      { }
-
-      template<size_t _Np, typename... _Args>
-	constexpr
-	_Variant_storage(in_place_index_t<_Np>, _Args&&... __args)
-	: _M_u(in_place_index<_Np>, std::forward<_Args>(__args)...),
-	_M_index{_Np}
-	{ }
-
-      constexpr void
-      _M_reset() noexcept
-      { _M_index = static_cast<__index_type>(variant_npos); }
-
-      constexpr bool
-      _M_valid() const noexcept
-      {
-	if constexpr (__variant::__never_valueless<_Types...>())
-	  return true;
-	// It would be nice if we could just return true for -fno-exceptions.
-	// It's possible (but inadvisable) that a std::variant could become
-	// valueless in a translation unit compiled with -fexceptions and then
-	// be passed to functions compiled with -fno-exceptions. We would need
-	// some #ifdef _GLIBCXX_NO_EXCEPTIONS_GLOBALLY property to elide all
-	// checks for valueless_by_exception().
-	return this->_M_index != static_cast<__index_type>(variant_npos);
-      }
-
-      _Variadic_union<true, _Types...> _M_u;
-      using __index_type = __select_index<_Types...>;
-      __index_type _M_index;
-    };
-
-  // Implementation of v.emplace<N>(args...).
-  template<size_t _Np, bool _Triv, typename... _Types, typename... _Args>
-    _GLIBCXX20_CONSTEXPR
-    inline void
-    __emplace(_Variant_storage<_Triv, _Types...>& __v, _Args&&... __args)
-    {
-      __v._M_reset();
-      auto* __addr = __variant::__construct_n<_Np>(__v._M_u);
-      std::_Construct(__addr, in_place_index<0>,
-		      std::forward<_Args>(__args)...);
-      // Construction didn't throw, so can set the new index now:
-      __v._M_index = _Np;
-    }
-
-  template<typename... _Types>
-    using _Variant_storage_alias =
-	_Variant_storage<_Traits<_Types...>::_S_trivial_dtor, _Types...>;
-
-  // The following are (Copy|Move) (ctor|assign) layers for forwarding
-  // triviality and handling non-trivial SMF behaviors.
-
-  template<bool, typename... _Types>
-    struct _Copy_ctor_base : _Variant_storage_alias<_Types...>
-    {
-      using _Base = _Variant_storage_alias<_Types...>;
-      using _Base::_Base;
-
-      _GLIBCXX20_CONSTEXPR
-      _Copy_ctor_base(const _Copy_ctor_base& __rhs)
-	  noexcept(_Traits<_Types...>::_S_nothrow_copy_ctor)
-      {
-	__variant::__raw_idx_visit(
-	  [this](auto&& __rhs_mem, auto __rhs_index) mutable
-	  {
-	    constexpr size_t __j = __rhs_index;
-	    if constexpr (__j != variant_npos)
-	      std::_Construct(std::__addressof(this->_M_u),
-			      in_place_index<__j>, __rhs_mem);
-	  }, __variant_cast<_Types...>(__rhs));
-	this->_M_index = __rhs._M_index;
-      }
-
-      _Copy_ctor_base(_Copy_ctor_base&&) = default;
-      _Copy_ctor_base& operator=(const _Copy_ctor_base&) = default;
-      _Copy_ctor_base& operator=(_Copy_ctor_base&&) = default;
-    };
-
-  template<typename... _Types>
-    struct _Copy_ctor_base<true, _Types...> : _Variant_storage_alias<_Types...>
-    {
-      using _Base = _Variant_storage_alias<_Types...>;
-      using _Base::_Base;
-    };
-
-  template<typename... _Types>
-    using _Copy_ctor_alias =
-	_Copy_ctor_base<_Traits<_Types...>::_S_trivial_copy_ctor, _Types...>;
-
-  template<bool, typename... _Types>
-    struct _Move_ctor_base : _Copy_ctor_alias<_Types...>
-    {
-      using _Base = _Copy_ctor_alias<_Types...>;
-      using _Base::_Base;
-
-      _GLIBCXX20_CONSTEXPR
-      _Move_ctor_base(_Move_ctor_base&& __rhs)
-	  noexcept(_Traits<_Types...>::_S_nothrow_move_ctor)
-      {
-	__variant::__raw_idx_visit(
-	  [this](auto&& __rhs_mem, auto __rhs_index) mutable
-	  {
-	    constexpr size_t __j = __rhs_index;
-	    if constexpr (__j != variant_npos)
-	      std::_Construct(std::__addressof(this->_M_u),
-			      in_place_index<__j>,
-			      std::forward<decltype(__rhs_mem)>(__rhs_mem));
-	  }, __variant_cast<_Types...>(std::move(__rhs)));
-	this->_M_index = __rhs._M_index;
-      }
-
-      _Move_ctor_base(const _Move_ctor_base&) = default;
-      _Move_ctor_base& operator=(const _Move_ctor_base&) = default;
-      _Move_ctor_base& operator=(_Move_ctor_base&&) = default;
-    };
-
-  template<typename... _Types>
-    struct _Move_ctor_base<true, _Types...> : _Copy_ctor_alias<_Types...>
-    {
-      using _Base = _Copy_ctor_alias<_Types...>;
-      using _Base::_Base;
-    };
-
-  template<typename... _Types>
-    using _Move_ctor_alias =
-	_Move_ctor_base<_Traits<_Types...>::_S_trivial_move_ctor, _Types...>;
-
-  template<bool, typename... _Types>
-    struct _Copy_assign_base : _Move_ctor_alias<_Types...>
-    {
-      using _Base = _Move_ctor_alias<_Types...>;
-      using _Base::_Base;
-
-      _GLIBCXX20_CONSTEXPR
-      _Copy_assign_base&
-      operator=(const _Copy_assign_base& __rhs)
-	  noexcept(_Traits<_Types...>::_S_nothrow_copy_assign)
-      {
-	__variant::__raw_idx_visit(
-	  [this](auto&& __rhs_mem, auto __rhs_index) mutable
-	  {
-	    constexpr size_t __j = __rhs_index;
-	    if constexpr (__j == variant_npos)
-	      this->_M_reset(); // Make *this valueless.
-	    else if (this->_M_index == __j)
-	      __variant::__get<__j>(*this) = __rhs_mem;
-	    else
-	      {
-		using _Tj = typename _Nth_type<__j, _Types...>::type;
-		if constexpr (is_nothrow_copy_constructible_v<_Tj>
-			      || !is_nothrow_move_constructible_v<_Tj>)
-		  __variant::__emplace<__j>(*this, __rhs_mem);
-		else
-		  {
-		    using _Variant = variant<_Types...>;
-		    _Variant& __self = __variant_cast<_Types...>(*this);
-		    __self = _Variant(in_place_index<__j>, __rhs_mem);
-		  }
-	      }
-	  }, __variant_cast<_Types...>(__rhs));
-	return *this;
-      }
-
-      _Copy_assign_base(const _Copy_assign_base&) = default;
-      _Copy_assign_base(_Copy_assign_base&&) = default;
-      _Copy_assign_base& operator=(_Copy_assign_base&&) = default;
-    };
-
-  template<typename... _Types>
-    struct _Copy_assign_base<true, _Types...> : _Move_ctor_alias<_Types...>
-    {
-      using _Base = _Move_ctor_alias<_Types...>;
-      using _Base::_Base;
-    };
-
-  template<typename... _Types>
-    using _Copy_assign_alias =
-      _Copy_assign_base<_Traits<_Types...>::_S_trivial_copy_assign, _Types...>;
-
-  template<bool, typename... _Types>
-    struct _Move_assign_base : _Copy_assign_alias<_Types...>
-    {
-      using _Base = _Copy_assign_alias<_Types...>;
-      using _Base::_Base;
-
-      _GLIBCXX20_CONSTEXPR
-      _Move_assign_base&
-      operator=(_Move_assign_base&& __rhs)
-	  noexcept(_Traits<_Types...>::_S_nothrow_move_assign)
-      {
-	__variant::__raw_idx_visit(
-	  [this](auto&& __rhs_mem, auto __rhs_index) mutable
-	  {
-	    constexpr size_t __j = __rhs_index;
-	    if constexpr (__j != variant_npos)
-	      {
-		if (this->_M_index == __j)
-		  __variant::__get<__j>(*this) = std::move(__rhs_mem);
-		else
-		  {
-		    using _Tj = typename _Nth_type<__j, _Types...>::type;
-		    if constexpr (is_nothrow_move_constructible_v<_Tj>)
-		      __variant::__emplace<__j>(*this, std::move(__rhs_mem));
-		    else
-		      {
-			using _Variant = variant<_Types...>;
-			_Variant& __self = __variant_cast<_Types...>(*this);
-			__self.template emplace<__j>(std::move(__rhs_mem));
-		      }
-		  }
-	      }
-	    else
-	      this->_M_reset();
-	  }, __variant_cast<_Types...>(__rhs));
-	return *this;
-      }
-
-      _Move_assign_base(const _Move_assign_base&) = default;
-      _Move_assign_base(_Move_assign_base&&) = default;
-      _Move_assign_base& operator=(const _Move_assign_base&) = default;
-    };
-
-  template<typename... _Types>
-    struct _Move_assign_base<true, _Types...> : _Copy_assign_alias<_Types...>
-    {
-      using _Base = _Copy_assign_alias<_Types...>;
-      using _Base::_Base;
-    };
-
-  template<typename... _Types>
-    using _Move_assign_alias =
-      _Move_assign_base<_Traits<_Types...>::_S_trivial_move_assign, _Types...>;
-
-  template<typename... _Types>
-    struct _Variant_base : _Move_assign_alias<_Types...>
-    {
-      using _Base = _Move_assign_alias<_Types...>;
-
-      constexpr
-      _Variant_base() noexcept(_Traits<_Types...>::_S_nothrow_default_ctor)
-      : _Variant_base(in_place_index<0>) { }
-
-      template<size_t _Np, typename... _Args>
-	constexpr explicit
-	_Variant_base(in_place_index_t<_Np> __i, _Args&&... __args)
-	: _Base(__i, std::forward<_Args>(__args)...)
-	{ }
-
-      _Variant_base(const _Variant_base&) = default;
-      _Variant_base(_Variant_base&&) = default;
-      _Variant_base& operator=(const _Variant_base&) = default;
-      _Variant_base& operator=(_Variant_base&&) = default;
-    };
-
-  template<typename _Tp, typename... _Types>
-    inline constexpr bool __exactly_once
-      = std::__find_uniq_type_in_pack<_Tp, _Types...>() < sizeof...(_Types);
-
-  // Helper used to check for valid conversions that don't involve narrowing.
-  template<typename _Ti> struct _Arr { _Ti _M_x[1]; };
-
-  // "Build an imaginary function FUN(Ti) for each alternative type Ti"
-  template<size_t _Ind, typename _Tp, typename _Ti, typename = void>
-    struct _Build_FUN
-    {
-      // This function means 'using _Build_FUN<I, T, Ti>::_S_fun;' is valid,
-      // but only static functions will be considered in the call below.
-      void _S_fun() = delete;
-    };
-
-  // "... for which Ti x[] = {std::forward<T>(t)}; is well-formed."
-  template<size_t _Ind, typename _Tp, typename _Ti>
-    struct _Build_FUN<_Ind, _Tp, _Ti,
-		      void_t<decltype(_Arr<_Ti>{{std::declval<_Tp>()}})>>
-    {
-      // This is the FUN function for type _Ti, with index _Ind
-      static integral_constant<size_t, _Ind> _S_fun(_Ti);
-    };
-
-  template<typename _Tp, typename _Variant,
-	   typename = make_index_sequence<variant_size_v<_Variant>>>
-    struct _Build_FUNs;
-
-  template<typename _Tp, typename... _Ti, size_t... _Ind>
-    struct _Build_FUNs<_Tp, variant<_Ti...>, index_sequence<_Ind...>>
-    : _Build_FUN<_Ind, _Tp, _Ti>...
-    {
-      using _Build_FUN<_Ind, _Tp, _Ti>::_S_fun...;
-    };
-
-  // The index j of the overload FUN(Tj) selected by overload resolution
-  // for FUN(std::forward<_Tp>(t))
-  template<typename _Tp, typename _Variant>
-    using _FUN_type
-      = decltype(_Build_FUNs<_Tp, _Variant>::_S_fun(std::declval<_Tp>()));
-
-  // The index selected for FUN(std::forward<T>(t)), or variant_npos if none.
-  template<typename _Tp, typename _Variant, typename = void>
-    inline constexpr size_t
-    __accepted_index = variant_npos;
-
-  template<typename _Tp, typename _Variant>
-    inline constexpr size_t
-    __accepted_index<_Tp, _Variant, void_t<_FUN_type<_Tp, _Variant>>>
-      = _FUN_type<_Tp, _Variant>::value;
-
-  template<typename _Maybe_variant_cookie, typename _Variant,
-	   typename = __remove_cvref_t<_Variant>>
-    inline constexpr bool
-    __extra_visit_slot_needed = false;
-
-  template<typename _Var, typename... _Types>
-    inline constexpr bool
-    __extra_visit_slot_needed<__variant_cookie, _Var, variant<_Types...>>
-      = !__variant::__never_valueless<_Types...>();
-
-  template<typename _Var, typename... _Types>
-    inline constexpr bool
-    __extra_visit_slot_needed<__variant_idx_cookie, _Var, variant<_Types...>>
-      = !__variant::__never_valueless<_Types...>();
-
-  // Used for storing a multi-dimensional vtable.
-  template<typename _Tp, size_t... _Dimensions>
-    struct _Multi_array;
-
-  // Partial specialization with rank zero, stores a single _Tp element.
-  template<typename _Tp>
-    struct _Multi_array<_Tp>
-    {
-      template<typename>
-	struct __untag_result
-	: false_type
-	{ using element_type = _Tp; };
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wignored-qualifiers"
-      template <typename... _Args>
-	struct __untag_result<const void(*)(_Args...)>
-	: false_type
-	{ using element_type = void(*)(_Args...); };
-#pragma GCC diagnostic pop
-
-      template <typename... _Args>
-	struct __untag_result<__variant_cookie(*)(_Args...)>
-	: false_type
-	{ using element_type = void(*)(_Args...); };
-
-      template <typename... _Args>
-	struct __untag_result<__variant_idx_cookie(*)(_Args...)>
-	: false_type
-	{ using element_type = void(*)(_Args...); };
-
-      template <typename _Res, typename... _Args>
-	struct __untag_result<__deduce_visit_result<_Res>(*)(_Args...)>
-	: true_type
-	{ using element_type = _Res(*)(_Args...); };
-
-      using __result_is_deduced = __untag_result<_Tp>;
-
-      constexpr const typename __untag_result<_Tp>::element_type&
-      _M_access() const
-      { return _M_data; }
-
-      typename __untag_result<_Tp>::element_type _M_data;
-    };
-
-  // Partial specialization with rank >= 1.
-  template<typename _Ret,
-	   typename _Visitor,
-	   typename... _Variants,
-	   size_t __first, size_t... __rest>
-    struct _Multi_array<_Ret(*)(_Visitor, _Variants...), __first, __rest...>
-    {
-      static constexpr size_t __index =
-	sizeof...(_Variants) - sizeof...(__rest) - 1;
-
-      using _Variant = typename _Nth_type<__index, _Variants...>::type;
-
-      static constexpr int __do_cookie =
-	__extra_visit_slot_needed<_Ret, _Variant> ? 1 : 0;
-
-      using _Tp = _Ret(*)(_Visitor, _Variants...);
-
-      template<typename... _Args>
-	constexpr decltype(auto)
-	_M_access(size_t __first_index, _Args... __rest_indices) const
-        {
-	  return _M_arr[__first_index + __do_cookie]
-	    ._M_access(__rest_indices...);
-	}
-
-      _Multi_array<_Tp, __rest...> _M_arr[__first + __do_cookie];
-    };
-
-  // Creates a multi-dimensional vtable recursively.
-  //
-  // For example,
-  // visit([](auto, auto){},
-  //       variant<int, char>(),  // typedef'ed as V1
-  //       variant<float, double, long double>())  // typedef'ed as V2
-  // will trigger instantiations of:
-  // __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&), 2, 3>,
-  //                   tuple<V1&&, V2&&>, std::index_sequence<>>
-  //   __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&), 3>,
-  //                     tuple<V1&&, V2&&>, std::index_sequence<0>>
-  //     __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&)>,
-  //                       tuple<V1&&, V2&&>, std::index_sequence<0, 0>>
-  //     __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&)>,
-  //                       tuple<V1&&, V2&&>, std::index_sequence<0, 1>>
-  //     __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&)>,
-  //                       tuple<V1&&, V2&&>, std::index_sequence<0, 2>>
-  //   __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&), 3>,
-  //                     tuple<V1&&, V2&&>, std::index_sequence<1>>
-  //     __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&)>,
-  //                       tuple<V1&&, V2&&>, std::index_sequence<1, 0>>
-  //     __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&)>,
-  //                       tuple<V1&&, V2&&>, std::index_sequence<1, 1>>
-  //     __gen_vtable_impl<_Multi_array<void(*)(V1&&, V2&&)>,
-  //                       tuple<V1&&, V2&&>, std::index_sequence<1, 2>>
-  // The returned multi-dimensional vtable can be fast accessed by the visitor
-  // using index calculation.
-  template<typename _Array_type, typename _Index_seq>
-    struct __gen_vtable_impl;
-
-  // Defines the _S_apply() member that returns a _Multi_array populated
-  // with function pointers that perform the visitation expressions e(m)
-  // for each valid pack of indexes into the variant types _Variants.
-  //
-  // This partial specialization builds up the index sequences by recursively
-  // calling _S_apply() on the next specialization of __gen_vtable_impl.
-  // The base case of the recursion defines the actual function pointers.
-  template<typename _Result_type, typename _Visitor, size_t... __dimensions,
-	   typename... _Variants, size_t... __indices>
-    struct __gen_vtable_impl<
-	_Multi_array<_Result_type (*)(_Visitor, _Variants...), __dimensions...>,
-	std::index_sequence<__indices...>>
-    {
-      using _Next =
-	  remove_reference_t<typename _Nth_type<sizeof...(__indices),
-			     _Variants...>::type>;
-      using _Array_type =
-	  _Multi_array<_Result_type (*)(_Visitor, _Variants...),
-		       __dimensions...>;
-
-      static constexpr _Array_type
-      _S_apply()
-      {
-	_Array_type __vtable{};
-	_S_apply_all_alts(
-	  __vtable, make_index_sequence<variant_size_v<_Next>>());
-	return __vtable;
-      }
-
-      template<size_t... __var_indices>
-	static constexpr void
-	_S_apply_all_alts(_Array_type& __vtable,
-			  std::index_sequence<__var_indices...>)
-	{
-	  if constexpr (__extra_visit_slot_needed<_Result_type, _Next>)
-	    (_S_apply_single_alt<true, __var_indices>(
-	      __vtable._M_arr[__var_indices + 1],
-	      &(__vtable._M_arr[0])), ...);
-	  else
-	    (_S_apply_single_alt<false, __var_indices>(
-	      __vtable._M_arr[__var_indices]), ...);
-	}
-
-      template<bool __do_cookie, size_t __index, typename _Tp>
-	static constexpr void
-	_S_apply_single_alt(_Tp& __element, _Tp* __cookie_element = nullptr)
-	{
-	  if constexpr (__do_cookie)
-	    {
-	      __element = __gen_vtable_impl<
-		_Tp,
-		std::index_sequence<__indices..., __index>>::_S_apply();
-	      *__cookie_element = __gen_vtable_impl<
-		_Tp,
-		std::index_sequence<__indices..., variant_npos>>::_S_apply();
-	    }
-	  else
-	    {
-	      auto __tmp_element = __gen_vtable_impl<
-		remove_reference_t<decltype(__element)>,
-		std::index_sequence<__indices..., __index>>::_S_apply();
-	      static_assert(is_same_v<_Tp, decltype(__tmp_element)>,
-			    "std::visit requires the visitor to have the same "
-			    "return type for all alternatives of a variant");
-	      __element = __tmp_element;
-	    }
-	}
-    };
-
-  // This partial specialization is the base case for the recursion.
-  // It populates a _Multi_array element with the address of a function
-  // that invokes the visitor with the alternatives specified by __indices.
-  template<typename _Result_type, typename _Visitor, typename... _Variants,
-	   size_t... __indices>
-    struct __gen_vtable_impl<
-      _Multi_array<_Result_type (*)(_Visitor, _Variants...)>,
-		   std::index_sequence<__indices...>>
-    {
-      using _Array_type =
-	  _Multi_array<_Result_type (*)(_Visitor, _Variants...)>;
-
-      template<size_t __index, typename _Variant>
-	static constexpr decltype(auto)
-	__element_by_index_or_cookie(_Variant&& __var) noexcept
-        {
-	  if constexpr (__index != variant_npos)
-	    return __variant::__get<__index>(std::forward<_Variant>(__var));
-	  else
-	    return __variant_cookie{};
-	}
-
-      static constexpr decltype(auto)
-      __visit_invoke(_Visitor&& __visitor, _Variants... __vars)
-      {
-	if constexpr (is_same_v<_Result_type, __variant_idx_cookie>)
-	  // For raw visitation using indices, pass the indices to the visitor
-	  // and discard the return value:
-	  std::__invoke(std::forward<_Visitor>(__visitor),
-	      __element_by_index_or_cookie<__indices>(
-		std::forward<_Variants>(__vars))...,
-	      integral_constant<size_t, __indices>()...);
-	else if constexpr (is_same_v<_Result_type, __variant_cookie>)
-	  // For raw visitation without indices, and discard the return value:
-	  std::__invoke(std::forward<_Visitor>(__visitor),
-	      __element_by_index_or_cookie<__indices>(
-		std::forward<_Variants>(__vars))...);
-	else if constexpr (_Array_type::__result_is_deduced::value)
-	  // For the usual std::visit case deduce the return value:
-	  return std::__invoke(std::forward<_Visitor>(__visitor),
-	      __element_by_index_or_cookie<__indices>(
-		std::forward<_Variants>(__vars))...);
-	else // for std::visit<R> use INVOKE<R>
-	  return std::__invoke_r<_Result_type>(
-	      std::forward<_Visitor>(__visitor),
-	      __variant::__get<__indices>(std::forward<_Variants>(__vars))...);
-      }
-
-      static constexpr auto
-      _S_apply()
-      {
-	if constexpr (_Array_type::__result_is_deduced::value)
-	  {
-	    constexpr bool __visit_ret_type_mismatch =
-	      !is_same_v<typename _Result_type::type,
-			 decltype(__visit_invoke(std::declval<_Visitor>(),
-				    std::declval<_Variants>()...))>;
-	    if constexpr (__visit_ret_type_mismatch)
-	      {
-		struct __cannot_match {};
-		return __cannot_match{};
-	      }
-	    else
-	      return _Array_type{&__visit_invoke};
-	  }
-	else
-	  return _Array_type{&__visit_invoke};
-      }
-    };
-
-  template<typename _Result_type, typename _Visitor, typename... _Variants>
-    struct __gen_vtable
-    {
-      using _Array_type =
-	  _Multi_array<_Result_type (*)(_Visitor, _Variants...),
-		       variant_size_v<remove_reference_t<_Variants>>...>;
-
-      static constexpr _Array_type _S_vtable
-	= __gen_vtable_impl<_Array_type, std::index_sequence<>>::_S_apply();
-    };
-
-  template<size_t _Np, typename _Tp>
-    struct _Base_dedup : public _Tp { };
-
-  template<typename _Variant, typename __indices>
-    struct _Variant_hash_base;
-
-  template<typename... _Types, size_t... __indices>
-    struct _Variant_hash_base<variant<_Types...>,
-			      std::index_sequence<__indices...>>
-    : _Base_dedup<__indices, __poison_hash<remove_const_t<_Types>>>... { };
-
-  // Equivalent to decltype(get<_Np>(as-variant(declval<_Variant>())))
-  template<size_t _Np, typename _Variant,
-      typename _AsV = decltype(__variant::__as(std::declval<_Variant>())),
-      typename _Tp = variant_alternative_t<_Np, remove_reference_t<_AsV>>>
-    using __get_t
-      = __conditional_t<is_lvalue_reference_v<_Variant>, _Tp&, _Tp&&>;
-
-  // Return type of std::visit.
-  template<typename _Visitor, typename... _Variants>
-    using __visit_result_t
-      = invoke_result_t<_Visitor, __get_t<0, _Variants>...>;
-
-  template<typename _Tp, typename... _Types>
-    constexpr inline bool __same_types = (is_same_v<_Tp, _Types> && ...);
-
-  template <typename _Visitor, typename _Variant, size_t... _Idxs>
-    constexpr bool __check_visitor_results(std::index_sequence<_Idxs...>)
-    {
-      return __same_types<
-	invoke_result_t<_Visitor, __get_t<_Idxs, _Variant>>...
-	>;
-    }
-
-} // namespace __variant
-} // namespace __detail
-
-  template<typename _Tp, typename... _Types>
-    constexpr bool
-    holds_alternative(const variant<_Types...>& __v) noexcept
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      return __v.index() == std::__find_uniq_type_in_pack<_Tp, _Types...>();
-    }
-
-  template<typename _Tp, typename... _Types>
-    constexpr _Tp&
-    get(variant<_Types...>& __v)
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      constexpr size_t __n = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-      return std::get<__n>(__v);
-    }
-
-  template<typename _Tp, typename... _Types>
-    constexpr _Tp&&
-    get(variant<_Types...>&& __v)
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      constexpr size_t __n = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-      return std::get<__n>(std::move(__v));
-    }
-
-  template<typename _Tp, typename... _Types>
-    constexpr const _Tp&
-    get(const variant<_Types...>& __v)
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      constexpr size_t __n = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-      return std::get<__n>(__v);
-    }
-
-  template<typename _Tp, typename... _Types>
-    constexpr const _Tp&&
-    get(const variant<_Types...>&& __v)
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      constexpr size_t __n = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-      return std::get<__n>(std::move(__v));
-    }
-
-  template<size_t _Np, typename... _Types>
-    constexpr add_pointer_t<variant_alternative_t<_Np, variant<_Types...>>>
-    get_if(variant<_Types...>* __ptr) noexcept
-    {
-      using _Alternative_type = variant_alternative_t<_Np, variant<_Types...>>;
-      static_assert(_Np < sizeof...(_Types),
-		    "The index must be in [0, number of alternatives)");
-      static_assert(!is_void_v<_Alternative_type>, "_Tp must not be void");
-      if (__ptr && __ptr->index() == _Np)
-	return std::addressof(__detail::__variant::__get<_Np>(*__ptr));
-      return nullptr;
-    }
-
-  template<size_t _Np, typename... _Types>
-    constexpr
-    add_pointer_t<const variant_alternative_t<_Np, variant<_Types...>>>
-    get_if(const variant<_Types...>* __ptr) noexcept
-    {
-      using _Alternative_type = variant_alternative_t<_Np, variant<_Types...>>;
-      static_assert(_Np < sizeof...(_Types),
-		    "The index must be in [0, number of alternatives)");
-      static_assert(!is_void_v<_Alternative_type>, "_Tp must not be void");
-      if (__ptr && __ptr->index() == _Np)
-	return std::addressof(__detail::__variant::__get<_Np>(*__ptr));
-      return nullptr;
-    }
-
-  template<typename _Tp, typename... _Types>
-    constexpr add_pointer_t<_Tp>
-    get_if(variant<_Types...>* __ptr) noexcept
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      static_assert(!is_void_v<_Tp>, "_Tp must not be void");
-      constexpr size_t __n = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-      return std::get_if<__n>(__ptr);
-    }
-
-  template<typename _Tp, typename... _Types>
-    constexpr add_pointer_t<const _Tp>
-    get_if(const variant<_Types...>* __ptr) noexcept
-    {
-      static_assert(__detail::__variant::__exactly_once<_Tp, _Types...>,
-		    "T must occur exactly once in alternatives");
-      static_assert(!is_void_v<_Tp>, "_Tp must not be void");
-      constexpr size_t __n = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-      return std::get_if<__n>(__ptr);
-    }
-
-  struct monostate { };
-
-#define _VARIANT_RELATION_FUNCTION_TEMPLATE(__OP, __NAME) \
-  template<typename... _Types> \
-    constexpr bool operator __OP(const variant<_Types...>& __lhs, \
-				 const variant<_Types...>& __rhs) \
-    { \
-      bool __ret = true; \
-      __detail::__variant::__raw_idx_visit( \
-        [&__ret, &__lhs] (auto&& __rhs_mem, auto __rhs_index) mutable \
-        { \
-	  if constexpr (__rhs_index != variant_npos) \
-	    { \
-	      if (__lhs.index() == __rhs_index) \
-	        { \
-		  auto& __this_mem = std::get<__rhs_index>(__lhs);	\
-                  __ret = __this_mem __OP __rhs_mem; \
-                } \
-	      else \
-		__ret = (__lhs.index() + 1) __OP (__rhs_index + 1); \
-            } \
-          else \
-            __ret = (__lhs.index() + 1) __OP (__rhs_index + 1); \
-	}, __rhs); \
-      return __ret; \
-    }
-
-  _VARIANT_RELATION_FUNCTION_TEMPLATE(<, less)
-  _VARIANT_RELATION_FUNCTION_TEMPLATE(<=, less_equal)
-  _VARIANT_RELATION_FUNCTION_TEMPLATE(==, equal)
-  _VARIANT_RELATION_FUNCTION_TEMPLATE(!=, not_equal)
-  _VARIANT_RELATION_FUNCTION_TEMPLATE(>=, greater_equal)
-  _VARIANT_RELATION_FUNCTION_TEMPLATE(>, greater)
-
-#undef _VARIANT_RELATION_FUNCTION_TEMPLATE
-
-  constexpr bool operator==(monostate, monostate) noexcept { return true; }
-
-#ifdef __cpp_lib_three_way_comparison
-  template<typename... _Types>
-    requires (three_way_comparable<_Types> && ...)
-    constexpr
-    common_comparison_category_t<compare_three_way_result_t<_Types>...>
-    operator<=>(const variant<_Types...>& __v, const variant<_Types...>& __w)
-    {
-      common_comparison_category_t<compare_three_way_result_t<_Types>...> __ret
-	= strong_ordering::equal;
-
-      __detail::__variant::__raw_idx_visit(
-	[&__ret, &__v] (auto&& __w_mem, auto __w_index) mutable
-	{
-	  if constexpr (__w_index != variant_npos)
-	    {
-	      if (__v.index() == __w_index)
-		{
-		  auto& __this_mem = std::get<__w_index>(__v);
-		  __ret = __this_mem <=> __w_mem;
-		  return;
-		}
-	    }
-	  __ret = (__v.index() + 1) <=> (__w_index + 1);
-	}, __w);
-      return __ret;
-    }
-
-  constexpr strong_ordering
-  operator<=>(monostate, monostate) noexcept { return strong_ordering::equal; }
-#else
-  constexpr bool operator!=(monostate, monostate) noexcept { return false; }
-  constexpr bool operator<(monostate, monostate) noexcept { return false; }
-  constexpr bool operator>(monostate, monostate) noexcept { return false; }
-  constexpr bool operator<=(monostate, monostate) noexcept { return true; }
-  constexpr bool operator>=(monostate, monostate) noexcept { return true; }
-#endif
-
-  template<typename _Visitor, typename... _Variants>
-    constexpr __detail::__variant::__visit_result_t<_Visitor, _Variants...>
-    visit(_Visitor&&, _Variants&&...);
-
-  template<typename... _Types>
-    _GLIBCXX20_CONSTEXPR
-    inline enable_if_t<(is_move_constructible_v<_Types> && ...)
-			&& (is_swappable_v<_Types> && ...)>
-    swap(variant<_Types...>& __lhs, variant<_Types...>& __rhs)
-    noexcept(noexcept(__lhs.swap(__rhs)))
-    { __lhs.swap(__rhs); }
-
-  template<typename... _Types>
-    enable_if_t<!((is_move_constructible_v<_Types> && ...)
-		   && (is_swappable_v<_Types> && ...))>
-    swap(variant<_Types...>&, variant<_Types...>&) = delete;
-
-  class bad_variant_access : public exception
-  {
-  public:
-    bad_variant_access() noexcept { }
-
-    const char* what() const noexcept override
-    { return _M_reason; }
-
-  private:
-    bad_variant_access(const char* __reason) noexcept : _M_reason(__reason) { }
-
-    // Must point to a string with static storage duration:
-    const char* _M_reason = "bad variant access";
-
-    friend void __throw_bad_variant_access(const char* __what);
-  };
-
-  // Must only be called with a string literal
-  inline void
-  __throw_bad_variant_access(const char* __what)
-  { _GLIBCXX_THROW_OR_ABORT(bad_variant_access(__what)); }
-
-  inline void
-  __throw_bad_variant_access(bool __valueless)
-  {
-    if (__valueless) [[__unlikely__]]
-      __throw_bad_variant_access("std::get: variant is valueless");
-    else
-      __throw_bad_variant_access("std::get: wrong index for variant");
-  }
-
-  template<typename... _Types>
-    class variant
-    : private __detail::__variant::_Variant_base<_Types...>,
-      private _Enable_copy_move<
-	__detail::__variant::_Traits<_Types...>::_S_copy_ctor,
-	__detail::__variant::_Traits<_Types...>::_S_copy_assign,
-	__detail::__variant::_Traits<_Types...>::_S_move_ctor,
-	__detail::__variant::_Traits<_Types...>::_S_move_assign,
-	variant<_Types...>>
-    {
-    private:
-      template <typename... _UTypes, typename _Tp>
-	friend _GLIBCXX20_CONSTEXPR decltype(auto)
-	__variant_cast(_Tp&&);
-
-      static_assert(sizeof...(_Types) > 0,
-		    "variant must have at least one alternative");
-      static_assert(!(std::is_reference_v<_Types> || ...),
-		    "variant must have no reference alternative");
-      static_assert(!(std::is_void_v<_Types> || ...),
-		    "variant must have no void alternative");
-
-      using _Base = __detail::__variant::_Variant_base<_Types...>;
-
-      template<typename _Tp>
-	static constexpr bool __not_self
-	  = !is_same_v<__remove_cvref_t<_Tp>, variant>;
-
-      template<typename _Tp>
-	static constexpr bool
-	__exactly_once = __detail::__variant::__exactly_once<_Tp, _Types...>;
-
-      template<typename _Tp>
-	static constexpr size_t __accepted_index
-	  = __detail::__variant::__accepted_index<_Tp, variant>;
-
-      template<size_t _Np, typename = enable_if_t<(_Np < sizeof...(_Types))>>
-	using __to_type = typename _Nth_type<_Np, _Types...>::type;
-
-      template<typename _Tp, typename = enable_if_t<__not_self<_Tp>>>
-	using __accepted_type = __to_type<__accepted_index<_Tp>>;
-
-      template<typename _Tp>
-	static constexpr size_t __index_of
-	  = std::__find_uniq_type_in_pack<_Tp, _Types...>();
-
-      using _Traits = __detail::__variant::_Traits<_Types...>;
-
-      template<typename _Tp>
-	struct __is_in_place_tag : false_type { };
-      template<typename _Tp>
-	struct __is_in_place_tag<in_place_type_t<_Tp>> : true_type { };
-      template<size_t _Np>
-	struct __is_in_place_tag<in_place_index_t<_Np>> : true_type { };
-
-      template<typename _Tp>
-	static constexpr bool __not_in_place_tag
-	  = !__is_in_place_type_v<__remove_cvref_t<_Tp>>
-	      && !__is_in_place_index_v<__remove_cvref_t<_Tp>>;
-
-    public:
-#if __cpp_concepts
-      variant() requires is_default_constructible_v<__to_type<0>> = default;
-#else
-      template<typename _Tp0 = __to_type<0>,
-	       typename = enable_if_t<is_default_constructible_v<_Tp0>>>
-	constexpr
-	variant() noexcept(is_nothrow_default_constructible_v<__to_type<0>>)
-	{ }
-#endif
-
-      variant(const variant& __rhs) = default;
-      variant(variant&&) = default;
-      variant& operator=(const variant&) = default;
-      variant& operator=(variant&&) = default;
-      _GLIBCXX20_CONSTEXPR ~variant() = default;
-
-      template<typename _Tp,
-	       typename = enable_if_t<sizeof...(_Types) != 0>,
-	       typename = enable_if_t<__not_in_place_tag<_Tp>>,
-	       typename _Tj = __accepted_type<_Tp&&>,
-	       typename = enable_if_t<__exactly_once<_Tj>
-				      && is_constructible_v<_Tj, _Tp>>>
-	constexpr
-	variant(_Tp&& __t)
-	noexcept(is_nothrow_constructible_v<_Tj, _Tp>)
-	: variant(in_place_index<__accepted_index<_Tp>>,
-		  std::forward<_Tp>(__t))
-	{ }
-
-      template<typename _Tp, typename... _Args,
-	       typename = enable_if_t<__exactly_once<_Tp>
-				      && is_constructible_v<_Tp, _Args...>>>
-	constexpr explicit
-	variant(in_place_type_t<_Tp>, _Args&&... __args)
-	: variant(in_place_index<__index_of<_Tp>>,
-		  std::forward<_Args>(__args)...)
-	{ }
-
-      template<typename _Tp, typename _Up, typename... _Args,
-	       typename = enable_if_t<__exactly_once<_Tp>
-				      && is_constructible_v<_Tp,
-					   initializer_list<_Up>&, _Args...>>>
-	constexpr explicit
-	variant(in_place_type_t<_Tp>, initializer_list<_Up> __il,
-		_Args&&... __args)
-	: variant(in_place_index<__index_of<_Tp>>, __il,
-		  std::forward<_Args>(__args)...)
-	{ }
-
-      template<size_t _Np, typename... _Args,
-	       typename _Tp = __to_type<_Np>,
-	       typename = enable_if_t<is_constructible_v<_Tp, _Args...>>>
-	constexpr explicit
-	variant(in_place_index_t<_Np>, _Args&&... __args)
-	: _Base(in_place_index<_Np>, std::forward<_Args>(__args)...)
-	{ }
-
-      template<size_t _Np, typename _Up, typename... _Args,
-	       typename _Tp = __to_type<_Np>,
-	       typename = enable_if_t<is_constructible_v<_Tp,
-							 initializer_list<_Up>&,
-							 _Args...>>>
-	constexpr explicit
-	variant(in_place_index_t<_Np>, initializer_list<_Up> __il,
-		_Args&&... __args)
-	: _Base(in_place_index<_Np>, __il, std::forward<_Args>(__args)...)
-	{ }
-
-      template<typename _Tp>
-	_GLIBCXX20_CONSTEXPR
-	enable_if_t<__exactly_once<__accepted_type<_Tp&&>>
-		    && is_constructible_v<__accepted_type<_Tp&&>, _Tp>
-		    && is_assignable_v<__accepted_type<_Tp&&>&, _Tp>,
-		    variant&>
-	operator=(_Tp&& __rhs)
-	noexcept(is_nothrow_assignable_v<__accepted_type<_Tp&&>&, _Tp>
-		 && is_nothrow_constructible_v<__accepted_type<_Tp&&>, _Tp>)
-	{
-	  constexpr auto __index = __accepted_index<_Tp>;
-	  if (index() == __index)
-	    std::get<__index>(*this) = std::forward<_Tp>(__rhs);
-	  else
-	    {
-	      using _Tj = __accepted_type<_Tp&&>;
-	      if constexpr (is_nothrow_constructible_v<_Tj, _Tp>
-			    || !is_nothrow_move_constructible_v<_Tj>)
-		this->emplace<__index>(std::forward<_Tp>(__rhs));
-	      else
-		// _GLIBCXX_RESOLVE_LIB_DEFECTS
-		// 3585. converting assignment with immovable alternative
-		this->emplace<__index>(_Tj(std::forward<_Tp>(__rhs)));
-	    }
-	  return *this;
-	}
-
-      template<typename _Tp, typename... _Args>
-	_GLIBCXX20_CONSTEXPR
-	enable_if_t<is_constructible_v<_Tp, _Args...> && __exactly_once<_Tp>,
-		    _Tp&>
-	emplace(_Args&&... __args)
-	{
-	  constexpr size_t __index = __index_of<_Tp>;
-	  return this->emplace<__index>(std::forward<_Args>(__args)...);
-	}
-
-      template<typename _Tp, typename _Up, typename... _Args>
-	_GLIBCXX20_CONSTEXPR
-	enable_if_t<is_constructible_v<_Tp, initializer_list<_Up>&, _Args...>
-		    && __exactly_once<_Tp>,
-		    _Tp&>
-	emplace(initializer_list<_Up> __il, _Args&&... __args)
-	{
-	  constexpr size_t __index = __index_of<_Tp>;
-	  return this->emplace<__index>(__il, std::forward<_Args>(__args)...);
-	}
-
-      template<size_t _Np, typename... _Args>
-	_GLIBCXX20_CONSTEXPR
-	enable_if_t<is_constructible_v<__to_type<_Np>, _Args...>,
-		    __to_type<_Np>&>
-	emplace(_Args&&... __args)
-	{
-	  namespace __variant = std::__detail::__variant;
-	  using type = typename _Nth_type<_Np, _Types...>::type;
-	  // Provide the strong exception-safety guarantee when possible,
-	  // to avoid becoming valueless.
-	  if constexpr (is_nothrow_constructible_v<type, _Args...>)
-	    {
-	      __variant::__emplace<_Np>(*this, std::forward<_Args>(__args)...);
-	    }
-	  else if constexpr (is_scalar_v<type>)
-	    {
-	      // This might invoke a potentially-throwing conversion operator:
-	      const type __tmp(std::forward<_Args>(__args)...);
-	      // But this won't throw:
-	      __variant::__emplace<_Np>(*this, __tmp);
-	    }
-	  else if constexpr (__variant::_Never_valueless_alt<type>()
-	      && _Traits::_S_move_assign)
-	    {
-	      // This construction might throw:
-	      variant __tmp(in_place_index<_Np>,
-			    std::forward<_Args>(__args)...);
-	      // But _Never_valueless_alt<type> means this won't:
-	      *this = std::move(__tmp);
-	    }
-	  else
-	    {
-	      // This case only provides the basic exception-safety guarantee,
-	      // i.e. the variant can become valueless.
-	      __variant::__emplace<_Np>(*this, std::forward<_Args>(__args)...);
-	    }
-	  return std::get<_Np>(*this);
-	}
-
-      template<size_t _Np, typename _Up, typename... _Args>
-	_GLIBCXX20_CONSTEXPR
-	enable_if_t<is_constructible_v<__to_type<_Np>,
-				       initializer_list<_Up>&, _Args...>,
-		    __to_type<_Np>&>
-	emplace(initializer_list<_Up> __il, _Args&&... __args)
-	{
-	  namespace __variant = std::__detail::__variant;
-	  using type = typename _Nth_type<_Np, _Types...>::type;
-	  // Provide the strong exception-safety guarantee when possible,
-	  // to avoid becoming valueless.
-	  if constexpr (is_nothrow_constructible_v<type,
-						   initializer_list<_Up>&,
-						   _Args...>)
-	    {
-	      __variant::__emplace<_Np>(*this, __il,
-					std::forward<_Args>(__args)...);
-	    }
-	  else if constexpr (__variant::_Never_valueless_alt<type>()
-	      && _Traits::_S_move_assign)
-	    {
-	      // This construction might throw:
-	      variant __tmp(in_place_index<_Np>, __il,
-			    std::forward<_Args>(__args)...);
-	      // But _Never_valueless_alt<type> means this won't:
-	      *this = std::move(__tmp);
-	    }
-	  else
-	    {
-	      // This case only provides the basic exception-safety guarantee,
-	      // i.e. the variant can become valueless.
-	      __variant::__emplace<_Np>(*this, __il,
-					std::forward<_Args>(__args)...);
-	    }
-	  return std::get<_Np>(*this);
-	}
-
-      template<size_t _Np, typename... _Args>
-	enable_if_t<!(_Np < sizeof...(_Types))> emplace(_Args&&...) = delete;
-
-      template<typename _Tp, typename... _Args>
-	enable_if_t<!__exactly_once<_Tp>> emplace(_Args&&...) = delete;
-
-      constexpr bool valueless_by_exception() const noexcept
-      { return !this->_M_valid(); }
-
-      constexpr size_t index() const noexcept
-      {
-	using __index_type = typename _Base::__index_type;
-	if constexpr (__detail::__variant::__never_valueless<_Types...>())
-	  return this->_M_index;
-	else if constexpr (sizeof...(_Types) <= __index_type(-1) / 2)
-	  return make_signed_t<__index_type>(this->_M_index);
-	else
-	  return size_t(__index_type(this->_M_index + 1)) - 1;
-      }
-
-      _GLIBCXX20_CONSTEXPR
-      void
-      swap(variant& __rhs)
-      noexcept((__is_nothrow_swappable<_Types>::value && ...)
-	       && is_nothrow_move_constructible_v<variant>)
-      {
-	static_assert((is_move_constructible_v<_Types> && ...));
-
-	// Handle this here to simplify the visitation.
-	if (__rhs.valueless_by_exception()) [[__unlikely__]]
-	  {
-	    if (!this->valueless_by_exception()) [[__likely__]]
-	      __rhs.swap(*this);
-	    return;
-	  }
-
-	namespace __variant = __detail::__variant;
-
-	__variant::__raw_idx_visit(
-	  [this, &__rhs](auto&& __rhs_mem, auto __rhs_index) mutable
-	  {
-	    constexpr size_t __j = __rhs_index;
-	    if constexpr (__j != variant_npos)
-	      {
-		if (this->index() == __j)
-		  {
-		    using std::swap;
-		    swap(std::get<__j>(*this), __rhs_mem);
-		  }
-		else
-		  {
-		    auto __tmp(std::move(__rhs_mem));
-
-		    if constexpr (_Traits::_S_trivial_move_assign)
-		      __rhs = std::move(*this);
-		    else
-		      __variant::__raw_idx_visit(
-			[&__rhs](auto&& __this_mem, auto __this_index) mutable
-			{
-			  constexpr size_t __k = __this_index;
-			  if constexpr (__k != variant_npos)
-			    __variant::__emplace<__k>(__rhs,
-						      std::move(__this_mem));
-			}, *this);
-
-		    __variant::__emplace<__j>(*this, std::move(__tmp));
-		  }
-	      }
-	  }, __rhs);
-      }
-
-#if defined(__clang__) && __clang_major__ <= 7
-    public:
-      using _Base::_M_u; // See https://bugs.llvm.org/show_bug.cgi?id=31852
-#endif
-
-    private:
-      template<size_t _Np, typename _Vp>
-	friend constexpr decltype(auto)
-	__detail::__variant::__get(_Vp&& __v) noexcept;
-
-#define _VARIANT_RELATION_FUNCTION_TEMPLATE(__OP) \
-      template<typename... _Tp> \
-	friend constexpr bool \
-	operator __OP(const variant<_Tp...>& __lhs, \
-		      const variant<_Tp...>& __rhs);
-
-      _VARIANT_RELATION_FUNCTION_TEMPLATE(<)
-      _VARIANT_RELATION_FUNCTION_TEMPLATE(<=)
-      _VARIANT_RELATION_FUNCTION_TEMPLATE(==)
-      _VARIANT_RELATION_FUNCTION_TEMPLATE(!=)
-      _VARIANT_RELATION_FUNCTION_TEMPLATE(>=)
-      _VARIANT_RELATION_FUNCTION_TEMPLATE(>)
-
-#undef _VARIANT_RELATION_FUNCTION_TEMPLATE
-    };
-
-  template<size_t _Np, typename... _Types>
-    constexpr variant_alternative_t<_Np, variant<_Types...>>&
-    get(variant<_Types...>& __v)
-    {
-      static_assert(_Np < sizeof...(_Types),
-		    "The index must be in [0, number of alternatives)");
-      if (__v.index() != _Np)
-	__throw_bad_variant_access(__v.valueless_by_exception());
-      return __detail::__variant::__get<_Np>(__v);
-    }
-
-  template<size_t _Np, typename... _Types>
-    constexpr variant_alternative_t<_Np, variant<_Types...>>&&
-    get(variant<_Types...>&& __v)
-    {
-      static_assert(_Np < sizeof...(_Types),
-		    "The index must be in [0, number of alternatives)");
-      if (__v.index() != _Np)
-	__throw_bad_variant_access(__v.valueless_by_exception());
-      return __detail::__variant::__get<_Np>(std::move(__v));
-    }
-
-  template<size_t _Np, typename... _Types>
-    constexpr const variant_alternative_t<_Np, variant<_Types...>>&
-    get(const variant<_Types...>& __v)
-    {
-      static_assert(_Np < sizeof...(_Types),
-		    "The index must be in [0, number of alternatives)");
-      if (__v.index() != _Np)
-	__throw_bad_variant_access(__v.valueless_by_exception());
-      return __detail::__variant::__get<_Np>(__v);
-    }
-
-  template<size_t _Np, typename... _Types>
-    constexpr const variant_alternative_t<_Np, variant<_Types...>>&&
-    get(const variant<_Types...>&& __v)
-    {
-      static_assert(_Np < sizeof...(_Types),
-		    "The index must be in [0, number of alternatives)");
-      if (__v.index() != _Np)
-	__throw_bad_variant_access(__v.valueless_by_exception());
-      return __detail::__variant::__get<_Np>(std::move(__v));
-    }
-
-  /// @cond undocumented
-  template<typename _Result_type, typename _Visitor, typename... _Variants>
-    constexpr decltype(auto)
-    __do_visit(_Visitor&& __visitor, _Variants&&... __variants)
-    {
-      // Get the silly case of visiting no variants out of the way first.
-      if constexpr (sizeof...(_Variants) == 0)
-	{
-	  if constexpr (is_void_v<_Result_type>)
-	    return (void) std::forward<_Visitor>(__visitor)();
-	  else
-	    return std::forward<_Visitor>(__visitor)();
-	}
-      else
-	{
-	  constexpr size_t __max = 11; // "These go to eleven."
-
-	  // The type of the first variant in the pack.
-	  using _V0 = typename _Nth_type<0, _Variants...>::type;
-	  // The number of alternatives in that first variant.
-	  constexpr auto __n = variant_size_v<remove_reference_t<_V0>>;
-
-	  if constexpr (sizeof...(_Variants) > 1 || __n > __max)
-	    {
-	      // Use a jump table for the general case.
-	      constexpr auto& __vtable = __detail::__variant::__gen_vtable<
-		_Result_type, _Visitor&&, _Variants&&...>::_S_vtable;
-
-	      auto __func_ptr = __vtable._M_access(__variants.index()...);
-	      return (*__func_ptr)(std::forward<_Visitor>(__visitor),
-				   std::forward<_Variants>(__variants)...);
-	    }
-	  else // We have a single variant with a small number of alternatives.
-	    {
-	      // A name for the first variant in the pack.
-	      _V0& __v0
-		= [](_V0& __v, ...) -> _V0& { return __v; }(__variants...);
-
-	      using __detail::__variant::_Multi_array;
-	      using __detail::__variant::__gen_vtable_impl;
-	      using _Ma = _Multi_array<_Result_type (*)(_Visitor&&, _V0&&)>;
-
-#ifdef _GLIBCXX_DEBUG
-# define _GLIBCXX_VISIT_UNREACHABLE __builtin_trap
-#else
-# define _GLIBCXX_VISIT_UNREACHABLE __builtin_unreachable
-#endif
-
-#define _GLIBCXX_VISIT_CASE(N)						\
-  case N:								\
-  {									\
-    if constexpr (N < __n)						\
-      {									\
-	return __gen_vtable_impl<_Ma, index_sequence<N>>::		\
-	  __visit_invoke(std::forward<_Visitor>(__visitor),		\
-			 std::forward<_V0>(__v0));		\
-      }									\
-    else _GLIBCXX_VISIT_UNREACHABLE();					\
-  }
-
-	      switch (__v0.index())
-		{
-		  _GLIBCXX_VISIT_CASE(0)
-		  _GLIBCXX_VISIT_CASE(1)
-		  _GLIBCXX_VISIT_CASE(2)
-		  _GLIBCXX_VISIT_CASE(3)
-		  _GLIBCXX_VISIT_CASE(4)
-		  _GLIBCXX_VISIT_CASE(5)
-		  _GLIBCXX_VISIT_CASE(6)
-		  _GLIBCXX_VISIT_CASE(7)
-		  _GLIBCXX_VISIT_CASE(8)
-		  _GLIBCXX_VISIT_CASE(9)
-		  _GLIBCXX_VISIT_CASE(10)
-		case variant_npos:
-		  using __detail::__variant::__variant_idx_cookie;
-		  using __detail::__variant::__variant_cookie;
-		  if constexpr (is_same_v<_Result_type, __variant_idx_cookie>
-				|| is_same_v<_Result_type, __variant_cookie>)
-		    {
-		      using _Npos = index_sequence<variant_npos>;
-		      return __gen_vtable_impl<_Ma, _Npos>::
-			__visit_invoke(std::forward<_Visitor>(__visitor),
-				       std::forward<_V0>(__v0));
-		    }
-		  else
-		    _GLIBCXX_VISIT_UNREACHABLE();
-		default:
-		  _GLIBCXX_VISIT_UNREACHABLE();
-		}
-#undef _GLIBCXX_VISIT_CASE
-#undef _GLIBCXX_VISIT_UNREACHABLE
-	    }
-	}
-    }
-  /// @endcond
-
-  template<typename _Visitor, typename... _Variants>
-    constexpr __detail::__variant::__visit_result_t<_Visitor, _Variants...>
-    visit(_Visitor&& __visitor, _Variants&&... __variants)
-    {
-      namespace __variant = std::__detail::__variant;
-
-      if ((__variant::__as(__variants).valueless_by_exception() || ...))
-	__throw_bad_variant_access("std::visit: variant is valueless");
-
-      using _Result_type
-	= __detail::__variant::__visit_result_t<_Visitor, _Variants...>;
-
-      using _Tag = __detail::__variant::__deduce_visit_result<_Result_type>;
-
-      if constexpr (sizeof...(_Variants) == 1)
-	{
-	  using _Vp = decltype(__variant::__as(std::declval<_Variants>()...));
-
-	  constexpr bool __visit_rettypes_match = __detail::__variant::
-	    __check_visitor_results<_Visitor, _Vp>(
-	      make_index_sequence<variant_size_v<remove_reference_t<_Vp>>>());
-	  if constexpr (!__visit_rettypes_match)
-	    {
-	      static_assert(__visit_rettypes_match,
-			  "std::visit requires the visitor to have the same "
-			  "return type for all alternatives of a variant");
-	      return;
-	    }
-	  else
-	    return std::__do_visit<_Tag>(
-	      std::forward<_Visitor>(__visitor),
-	      static_cast<_Vp>(__variants)...);
-	}
-      else
-	return std::__do_visit<_Tag>(
-	  std::forward<_Visitor>(__visitor),
-	  __variant::__as(std::forward<_Variants>(__variants))...);
-    }
-
-#if __cplusplus > 201703L
-  template<typename _Res, typename _Visitor, typename... _Variants>
-    constexpr _Res
-    visit(_Visitor&& __visitor, _Variants&&... __variants)
-    {
-      namespace __variant = std::__detail::__variant;
-
-      if ((__variant::__as(__variants).valueless_by_exception() || ...))
-	__throw_bad_variant_access("std::visit<R>: variant is valueless");
-
-      return std::__do_visit<_Res>(std::forward<_Visitor>(__visitor),
-	  __variant::__as(std::forward<_Variants>(__variants))...);
-    }
-#endif
-
-  /// @cond undocumented
-  template<bool, typename... _Types>
-    struct __variant_hash_call_base_impl
-    {
-      size_t
-      operator()(const variant<_Types...>& __t) const
-      noexcept((is_nothrow_invocable_v<hash<decay_t<_Types>>, _Types> && ...))
-      {
-	size_t __ret;
-	__detail::__variant::__raw_visit(
-	  [&__t, &__ret](auto&& __t_mem) mutable
-	  {
-	    using _Type = __remove_cvref_t<decltype(__t_mem)>;
-	    if constexpr (!is_same_v<_Type,
-			             __detail::__variant::__variant_cookie>)
-	      __ret = std::hash<size_t>{}(__t.index())
-		      + std::hash<_Type>{}(__t_mem);
-	    else
-	      __ret = std::hash<size_t>{}(__t.index());
-	  }, __t);
-	return __ret;
-      }
-    };
-
-  template<typename... _Types>
-    struct __variant_hash_call_base_impl<false, _Types...> {};
-
-  template<typename... _Types>
-    using __variant_hash_call_base =
-    __variant_hash_call_base_impl<(__poison_hash<remove_const_t<_Types>>::
-				   __enable_hash_call &&...), _Types...>;
-  /// @endcond
-
-  template<typename... _Types>
-    struct hash<variant<_Types...>>
-    : private __detail::__variant::_Variant_hash_base<
-	variant<_Types...>, std::index_sequence_for<_Types...>>,
-      public __variant_hash_call_base<_Types...>
-    {
-      using result_type [[__deprecated__]] = size_t;
-      using argument_type [[__deprecated__]] = variant<_Types...>;
-    };
-
-  template<>
-    struct hash<monostate>
-    {
-      using result_type [[__deprecated__]] = size_t;
-      using argument_type [[__deprecated__]] = monostate;
-
-      size_t
-      operator()(const monostate&) const noexcept
-      {
-	constexpr size_t __magic_monostate_hash = -7777;
-	return __magic_monostate_hash;
-      }
-    };
-
-  template<typename... _Types>
-    struct __is_fast_hash<hash<variant<_Types...>>>
-    : bool_constant<(__is_fast_hash<_Types>::value && ...)>
-    { };
-
-_GLIBCXX_END_NAMESPACE_VERSION
 } // namespace std
 
-#endif // __cpp_lib_variant
-#endif // _GLIBCXX_VARIANT
+*/
+
+#include <__compare/common_comparison_category.h>
+#include <__compare/compare_three_way_result.h>
+#include <__compare/three_way_comparable.h>
+#include <__config>
+#include <__exception/exception.h>
+#include <__functional/hash.h>
+#include <__functional/invoke.h>
+#include <__functional/operations.h>
+#include <__functional/unary_function.h>
+#include <__memory/addressof.h>
+#include <__memory/construct_at.h>
+#include <__tuple/find_index.h>
+#include <__tuple/sfinae_helpers.h>
+#include <__type_traits/add_const.h>
+#include <__type_traits/add_cv.h>
+#include <__type_traits/add_pointer.h>
+#include <__type_traits/add_volatile.h>
+#include <__type_traits/common_type.h>
+#include <__type_traits/conjunction.h>
+#include <__type_traits/dependent_type.h>
+#include <__type_traits/is_array.h>
+#include <__type_traits/is_constructible.h>
+#include <__type_traits/is_destructible.h>
+#include <__type_traits/is_nothrow_assignable.h>
+#include <__type_traits/is_nothrow_constructible.h>
+#include <__type_traits/is_reference.h>
+#include <__type_traits/is_trivially_assignable.h>
+#include <__type_traits/is_trivially_constructible.h>
+#include <__type_traits/is_trivially_destructible.h>
+#include <__type_traits/is_trivially_relocatable.h>
+#include <__type_traits/is_void.h>
+#include <__type_traits/remove_const.h>
+#include <__type_traits/remove_cvref.h>
+#include <__type_traits/type_identity.h>
+#include <__type_traits/void_t.h>
+#include <__utility/declval.h>
+#include <__utility/forward.h>
+#include <__utility/forward_like.h>
+#include <__utility/in_place.h>
+#include <__utility/integer_sequence.h>
+#include <__utility/move.h>
+#include <__utility/swap.h>
+#include <__variant/monostate.h>
+#include <__verbose_abort>
+#include <initializer_list>
+#include <limits>
+#include <new>
+#include <version>
+
+// standard-mandated includes
+
+// [variant.syn]
+#include <compare>
+
+#if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+#  pragma GCC system_header
+#endif
+
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
+
+namespace std { // explicitly not using versioning namespace
+
+class _LIBCPP_EXPORTED_FROM_ABI _LIBCPP_AVAILABILITY_BAD_VARIANT_ACCESS bad_variant_access : public exception {
+public:
+  const char* what() const _NOEXCEPT override;
+};
+
+} // namespace std
+
+_LIBCPP_BEGIN_NAMESPACE_STD
+
+#if _LIBCPP_STD_VER >= 17
+
+// Light N-dimensional array of function pointers. Used in place of std::array to avoid
+// adding a dependency.
+template <class _Tp, size_t _Size>
+struct __farray {
+  static_assert(_Size > 0, "N-dimensional array should never be empty in std::visit");
+  _Tp __buf_[_Size] = {};
+
+  _LIBCPP_HIDE_FROM_ABI constexpr const _Tp& operator[](size_t __n) const noexcept { return __buf_[__n]; }
+};
+
+_LIBCPP_NORETURN inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS void
+__throw_bad_variant_access() {
+#  ifndef _LIBCPP_HAS_NO_EXCEPTIONS
+  throw bad_variant_access();
+#  else
+  _LIBCPP_VERBOSE_ABORT("bad_variant_access was thrown in -fno-exceptions mode");
+#  endif
+}
+
+template <class... _Types>
+class _LIBCPP_TEMPLATE_VIS variant;
+
+template <class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_size;
+
+template <class _Tp>
+inline constexpr size_t variant_size_v = variant_size<_Tp>::value;
+
+template <class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_size<const _Tp> : variant_size<_Tp> {};
+
+template <class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_size<volatile _Tp> : variant_size<_Tp> {};
+
+template <class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_size<const volatile _Tp> : variant_size<_Tp> {};
+
+template <class... _Types>
+struct _LIBCPP_TEMPLATE_VIS variant_size<variant<_Types...>> : integral_constant<size_t, sizeof...(_Types)> {};
+
+template <size_t _Ip, class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_alternative;
+
+template <size_t _Ip, class _Tp>
+using variant_alternative_t = typename variant_alternative<_Ip, _Tp>::type;
+
+template <size_t _Ip, class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_alternative<_Ip, const _Tp> : add_const<variant_alternative_t<_Ip, _Tp>> {};
+
+template <size_t _Ip, class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_alternative<_Ip, volatile _Tp> : add_volatile<variant_alternative_t<_Ip, _Tp>> {};
+
+template <size_t _Ip, class _Tp>
+struct _LIBCPP_TEMPLATE_VIS variant_alternative<_Ip, const volatile _Tp> : add_cv<variant_alternative_t<_Ip, _Tp>> {};
+
+template <size_t _Ip, class... _Types>
+struct _LIBCPP_TEMPLATE_VIS variant_alternative<_Ip, variant<_Types...>> {
+  static_assert(_Ip < sizeof...(_Types), "Index out of bounds in std::variant_alternative<>");
+  using type = __type_pack_element<_Ip, _Types...>;
+};
+
+inline constexpr size_t variant_npos = static_cast<size_t>(-1);
+
+template <size_t _NumAlternatives>
+_LIBCPP_HIDE_FROM_ABI constexpr auto __choose_index_type() {
+#  ifdef _LIBCPP_ABI_VARIANT_INDEX_TYPE_OPTIMIZATION
+  if constexpr (_NumAlternatives < numeric_limits<unsigned char>::max())
+    return static_cast<unsigned char>(0);
+  else if constexpr (_NumAlternatives < numeric_limits<unsigned short>::max())
+    return static_cast<unsigned short>(0);
+  else
+#  endif // _LIBCPP_ABI_VARIANT_INDEX_TYPE_OPTIMIZATION
+    return static_cast<unsigned int>(0);
+}
+
+template <size_t _NumAlts>
+using __variant_index_t = decltype(std::__choose_index_type<_NumAlts>());
+
+template <class _IndexType>
+constexpr _IndexType __variant_npos = static_cast<_IndexType>(-1);
+
+template <class... _Types>
+class _LIBCPP_TEMPLATE_VIS variant;
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr variant<_Types...>& __as_variant(variant<_Types...>& __vs) noexcept {
+  return __vs;
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr const variant<_Types...>& __as_variant(const variant<_Types...>& __vs) noexcept {
+  return __vs;
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr variant<_Types...>&& __as_variant(variant<_Types...>&& __vs) noexcept {
+  return std::move(__vs);
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr const variant<_Types...>&& __as_variant(const variant<_Types...>&& __vs) noexcept {
+  return std::move(__vs);
+}
+
+namespace __find_detail {
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr size_t __find_index() {
+  constexpr bool __matches[] = {is_same_v<_Tp, _Types>...};
+  size_t __result            = __not_found;
+  for (size_t __i = 0; __i < sizeof...(_Types); ++__i) {
+    if (__matches[__i]) {
+      if (__result != __not_found) {
+        return __ambiguous;
+      }
+      __result = __i;
+    }
+  }
+  return __result;
+}
+
+template <size_t _Index>
+struct __find_unambiguous_index_sfinae_impl : integral_constant<size_t, _Index> {};
+
+template <>
+struct __find_unambiguous_index_sfinae_impl<__not_found> {};
+
+template <>
+struct __find_unambiguous_index_sfinae_impl<__ambiguous> {};
+
+template <class _Tp, class... _Types>
+struct __find_unambiguous_index_sfinae : __find_unambiguous_index_sfinae_impl<__find_index<_Tp, _Types...>()> {};
+
+} // namespace __find_detail
+
+namespace __variant_detail {
+
+struct __valueless_t {};
+
+enum class _Trait { _TriviallyAvailable, _Available, _Unavailable };
+
+template <typename _Tp, template <typename> class _IsTriviallyAvailable, template <typename> class _IsAvailable>
+constexpr _Trait __trait =
+    _IsTriviallyAvailable<_Tp>::value ? _Trait::_TriviallyAvailable
+    : _IsAvailable<_Tp>::value
+        ? _Trait::_Available
+        : _Trait::_Unavailable;
+
+_LIBCPP_HIDE_FROM_ABI constexpr _Trait __common_trait(initializer_list<_Trait> __traits) {
+  _Trait __result = _Trait::_TriviallyAvailable;
+  for (_Trait __t : __traits) {
+    if (static_cast<int>(__t) > static_cast<int>(__result)) {
+      __result = __t;
+    }
+  }
+  return __result;
+}
+
+template <typename... _Types>
+struct __traits {
+  static constexpr _Trait __copy_constructible_trait =
+      __variant_detail::__common_trait({__trait<_Types, is_trivially_copy_constructible, is_copy_constructible>...});
+
+  static constexpr _Trait __move_constructible_trait =
+      __variant_detail::__common_trait({__trait<_Types, is_trivially_move_constructible, is_move_constructible>...});
+
+  static constexpr _Trait __copy_assignable_trait = __variant_detail::__common_trait(
+      {__copy_constructible_trait, __trait<_Types, is_trivially_copy_assignable, is_copy_assignable>...});
+
+  static constexpr _Trait __move_assignable_trait = __variant_detail::__common_trait(
+      {__move_constructible_trait, __trait<_Types, is_trivially_move_assignable, is_move_assignable>...});
+
+  static constexpr _Trait __destructible_trait =
+      __variant_detail::__common_trait({__trait<_Types, is_trivially_destructible, is_destructible>...});
+};
+
+namespace __access {
+
+struct __union {
+  template <class _Vp>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto&& __get_alt(_Vp&& __v, in_place_index_t<0>) {
+    return std::forward<_Vp>(__v).__head;
+  }
+
+  template <class _Vp, size_t _Ip>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto&& __get_alt(_Vp&& __v, in_place_index_t<_Ip>) {
+    return __get_alt(std::forward<_Vp>(__v).__tail, in_place_index<_Ip - 1>);
+  }
+};
+
+struct __base {
+  template <size_t _Ip, class _Vp>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto&& __get_alt(_Vp&& __v) {
+    return __union::__get_alt(std::forward<_Vp>(__v).__data, in_place_index<_Ip>);
+  }
+};
+
+struct __variant {
+  template <size_t _Ip, class _Vp>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto&& __get_alt(_Vp&& __v) {
+    return __base::__get_alt<_Ip>(std::forward<_Vp>(__v).__impl_);
+  }
+};
+
+} // namespace __access
+
+namespace __visitation {
+
+struct __base {
+  template <class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto)
+  __visit_alt_at(size_t __index, _Visitor&& __visitor, _Vs&&... __vs) {
+    constexpr auto __fdiagonal = __make_fdiagonal<_Visitor&&, decltype(std::forward<_Vs>(__vs).__as_base())...>();
+    return __fdiagonal[__index](std::forward<_Visitor>(__visitor), std::forward<_Vs>(__vs).__as_base()...);
+  }
+
+  template <class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __visit_alt(_Visitor&& __visitor, _Vs&&... __vs) {
+    constexpr auto __fmatrix = __make_fmatrix<_Visitor&&, decltype(std::forward<_Vs>(__vs).__as_base())...>();
+    return __at(__fmatrix, __vs.index()...)(std::forward<_Visitor>(__visitor), std::forward<_Vs>(__vs).__as_base()...);
+  }
+
+private:
+  template <class _Tp>
+  _LIBCPP_HIDE_FROM_ABI static constexpr const _Tp& __at(const _Tp& __elem) {
+    return __elem;
+  }
+
+  template <class _Tp, size_t _Np, typename... _Indices>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto&&
+  __at(const __farray<_Tp, _Np>& __elems, size_t __index, _Indices... __indices) {
+    return __at(__elems[__index], __indices...);
+  }
+
+  template <class _Fp, class... _Fs>
+  static _LIBCPP_HIDE_FROM_ABI constexpr void __std_visit_visitor_return_type_check() {
+    static_assert(
+        __all<is_same_v<_Fp, _Fs>...>::value, "`std::visit` requires the visitor to have a single return type.");
+  }
+
+  template <class... _Fs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_farray(_Fs&&... __fs) {
+    __std_visit_visitor_return_type_check<__remove_cvref_t<_Fs>...>();
+    using __result = __farray<common_type_t<__remove_cvref_t<_Fs>...>, sizeof...(_Fs)>;
+    return __result{{std::forward<_Fs>(__fs)...}};
+  }
+
+  template <size_t... _Is>
+  struct __dispatcher {
+    template <class _Fp, class... _Vs>
+    _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __dispatch(_Fp __f, _Vs... __vs) {
+      return std::__invoke(static_cast<_Fp>(__f), __access::__base::__get_alt<_Is>(static_cast<_Vs>(__vs))...);
+    }
+  };
+
+  template <class _Fp, class... _Vs, size_t... _Is>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_dispatch(index_sequence<_Is...>) {
+    return __dispatcher<_Is...>::template __dispatch<_Fp, _Vs...>;
+  }
+
+  template <size_t _Ip, class _Fp, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_fdiagonal_impl() {
+    return __make_dispatch<_Fp, _Vs...>(index_sequence<((void)__type_identity<_Vs>{}, _Ip)...>{});
+  }
+
+  template <class _Fp, class... _Vs, size_t... _Is>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_fdiagonal_impl(index_sequence<_Is...>) {
+    return __base::__make_farray(__make_fdiagonal_impl<_Is, _Fp, _Vs...>()...);
+  }
+
+  template <class _Fp, class _Vp, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_fdiagonal() {
+    constexpr size_t __np = __remove_cvref_t<_Vp>::__size();
+    static_assert(__all<(__np == __remove_cvref_t<_Vs>::__size())...>::value);
+    return __make_fdiagonal_impl<_Fp, _Vp, _Vs...>(make_index_sequence<__np>{});
+  }
+
+  template <class _Fp, class... _Vs, size_t... _Is>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_fmatrix_impl(index_sequence<_Is...> __is) {
+    return __make_dispatch<_Fp, _Vs...>(__is);
+  }
+
+  template <class _Fp, class... _Vs, size_t... _Is, size_t... _Js, class... _Ls>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto
+  __make_fmatrix_impl(index_sequence<_Is...>, index_sequence<_Js...>, _Ls... __ls) {
+    return __base::__make_farray(__make_fmatrix_impl<_Fp, _Vs...>(index_sequence<_Is..., _Js>{}, __ls...)...);
+  }
+
+  template <class _Fp, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_fmatrix() {
+    return __make_fmatrix_impl<_Fp, _Vs...>(
+        index_sequence<>{}, make_index_sequence<__remove_cvref_t<_Vs>::__size()>{}...);
+  }
+};
+
+struct __variant {
+  template <class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto)
+  __visit_alt_at(size_t __index, _Visitor&& __visitor, _Vs&&... __vs) {
+    return __base::__visit_alt_at(__index, std::forward<_Visitor>(__visitor), std::forward<_Vs>(__vs).__impl_...);
+  }
+
+  template <class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __visit_alt(_Visitor&& __visitor, _Vs&&... __vs) {
+    return __base::__visit_alt(
+        std::forward<_Visitor>(__visitor), std::__as_variant(std::forward<_Vs>(__vs)).__impl_...);
+  }
+
+  template <class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto)
+  __visit_value_at(size_t __index, _Visitor&& __visitor, _Vs&&... __vs) {
+    return __visit_alt_at(__index, __make_value_visitor(std::forward<_Visitor>(__visitor)), std::forward<_Vs>(__vs)...);
+  }
+
+  template <class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __visit_value(_Visitor&& __visitor, _Vs&&... __vs) {
+    return __visit_alt(__make_value_visitor(std::forward<_Visitor>(__visitor)), std::forward<_Vs>(__vs)...);
+  }
+
+#  if _LIBCPP_STD_VER >= 20
+  template <class _Rp, class _Visitor, class... _Vs>
+  _LIBCPP_HIDE_FROM_ABI static constexpr _Rp __visit_value(_Visitor&& __visitor, _Vs&&... __vs) {
+    return __visit_alt(__make_value_visitor<_Rp>(std::forward<_Visitor>(__visitor)), std::forward<_Vs>(__vs)...);
+  }
+#  endif
+
+private:
+  template <class _Visitor, class... _Values>
+  static _LIBCPP_HIDE_FROM_ABI constexpr void __std_visit_exhaustive_visitor_check() {
+    static_assert(is_invocable_v<_Visitor, _Values...>, "`std::visit` requires the visitor to be exhaustive.");
+  }
+
+  template <class _Visitor>
+  struct __value_visitor {
+    template <class... _Alts>
+    _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) operator()(_Alts&&... __alts) const {
+      __std_visit_exhaustive_visitor_check< _Visitor, decltype((std::forward<_Alts>(__alts).__value))...>();
+      return std::__invoke(std::forward<_Visitor>(__visitor), std::forward<_Alts>(__alts).__value...);
+    }
+    _Visitor&& __visitor;
+  };
+
+#  if _LIBCPP_STD_VER >= 20
+  template <class _Rp, class _Visitor>
+  struct __value_visitor_return_type {
+    template <class... _Alts>
+    _LIBCPP_HIDE_FROM_ABI constexpr _Rp operator()(_Alts&&... __alts) const {
+      __std_visit_exhaustive_visitor_check< _Visitor, decltype((std::forward<_Alts>(__alts).__value))...>();
+      if constexpr (is_void_v<_Rp>) {
+        std::__invoke(std::forward<_Visitor>(__visitor), std::forward<_Alts>(__alts).__value...);
+      } else {
+        return std::__invoke(std::forward<_Visitor>(__visitor), std::forward<_Alts>(__alts).__value...);
+      }
+    }
+
+    _Visitor&& __visitor;
+  };
+#  endif
+
+  template <class _Visitor>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_value_visitor(_Visitor&& __visitor) {
+    return __value_visitor<_Visitor>{std::forward<_Visitor>(__visitor)};
+  }
+
+#  if _LIBCPP_STD_VER >= 20
+  template <class _Rp, class _Visitor>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto __make_value_visitor(_Visitor&& __visitor) {
+    return __value_visitor_return_type<_Rp, _Visitor>{std::forward<_Visitor>(__visitor)};
+  }
+#  endif
+};
+
+} // namespace __visitation
+
+// Adding semi-colons in macro expansions helps clang-format to do a better job.
+// This macro is used to avoid compilation errors due to "stray" semi-colons.
+#  define _LIBCPP_EAT_SEMICOLON static_assert(true, "")
+
+template <size_t _Index, class _Tp>
+struct _LIBCPP_TEMPLATE_VIS __alt {
+  using __value_type              = _Tp;
+  static constexpr size_t __index = _Index;
+
+  template <class... _Args>
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr __alt(in_place_t, _Args&&... __args)
+      : __value(std::forward<_Args>(__args)...) {}
+
+  __value_type __value;
+};
+
+template <_Trait _DestructibleTrait, size_t _Index, class... _Types>
+union _LIBCPP_TEMPLATE_VIS __union;
+
+template <_Trait _DestructibleTrait, size_t _Index>
+union _LIBCPP_TEMPLATE_VIS __union<_DestructibleTrait, _Index> {};
+
+#  define _LIBCPP_VARIANT_UNION(destructible_trait, destructor_definition)                                             \
+    template <size_t _Index, class _Tp, class... _Types>                                                               \
+    union _LIBCPP_TEMPLATE_VIS __union<destructible_trait, _Index, _Tp, _Types...> {                                   \
+    public:                                                                                                            \
+      _LIBCPP_HIDE_FROM_ABI explicit constexpr __union(__valueless_t) noexcept : __dummy{} {}                          \
+                                                                                                                       \
+      template <class... _Args>                                                                                        \
+      _LIBCPP_HIDE_FROM_ABI explicit constexpr __union(in_place_index_t<0>, _Args&&... __args)                         \
+          : __head(in_place, std::forward<_Args>(__args)...) {}                                                        \
+                                                                                                                       \
+      template <size_t _Ip, class... _Args>                                                                            \
+      _LIBCPP_HIDE_FROM_ABI explicit constexpr __union(in_place_index_t<_Ip>, _Args&&... __args)                       \
+          : __tail(in_place_index<_Ip - 1>, std::forward<_Args>(__args)...) {}                                         \
+                                                                                                                       \
+      _LIBCPP_HIDE_FROM_ABI __union(const __union&)            = default;                                              \
+      _LIBCPP_HIDE_FROM_ABI __union(__union&&)                 = default;                                              \
+      _LIBCPP_HIDE_FROM_ABI __union& operator=(const __union&) = default;                                              \
+      _LIBCPP_HIDE_FROM_ABI __union& operator=(__union&&)      = default;                                              \
+      destructor_definition;                                                                                           \
+                                                                                                                       \
+    private:                                                                                                           \
+      char __dummy;                                                                                                    \
+      __alt<_Index, _Tp> __head;                                                                                       \
+      __union<destructible_trait, _Index + 1, _Types...> __tail;                                                       \
+                                                                                                                       \
+      friend struct __access::__union;                                                                                 \
+    }
+
+_LIBCPP_VARIANT_UNION(_Trait::_TriviallyAvailable,
+                      _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~__union() = default);
+_LIBCPP_VARIANT_UNION(
+    _Trait::_Available, _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~__union() {} _LIBCPP_EAT_SEMICOLON);
+_LIBCPP_VARIANT_UNION(_Trait::_Unavailable, _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~__union() = delete);
+
+#  undef _LIBCPP_VARIANT_UNION
+
+template <_Trait _DestructibleTrait, class... _Types>
+class _LIBCPP_TEMPLATE_VIS __base {
+public:
+  using __index_t = __variant_index_t<sizeof...(_Types)>;
+
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr __base(__valueless_t __tag) noexcept
+      : __data(__tag), __index(__variant_npos<__index_t>) {}
+
+  template <size_t _Ip, class... _Args>
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr __base(in_place_index_t<_Ip>, _Args&&... __args)
+      : __data(in_place_index<_Ip>, std::forward<_Args>(__args)...), __index(_Ip) {}
+
+  _LIBCPP_HIDE_FROM_ABI constexpr bool valueless_by_exception() const noexcept { return index() == variant_npos; }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr size_t index() const noexcept {
+    return __index == __variant_npos<__index_t> ? variant_npos : __index;
+  }
+
+protected:
+  _LIBCPP_HIDE_FROM_ABI constexpr auto&& __as_base() & { return *this; }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr auto&& __as_base() && { return std::move(*this); }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr auto&& __as_base() const& { return *this; }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr auto&& __as_base() const&& { return std::move(*this); }
+
+  _LIBCPP_HIDE_FROM_ABI static constexpr size_t __size() { return sizeof...(_Types); }
+
+  __union<_DestructibleTrait, 0, _Types...> __data;
+  __index_t __index;
+
+  friend struct __access::__base;
+  friend struct __visitation::__base;
+};
+
+template <class _Traits, _Trait = _Traits::__destructible_trait>
+class _LIBCPP_TEMPLATE_VIS __dtor;
+
+#  define _LIBCPP_VARIANT_DESTRUCTOR(destructible_trait, destructor_definition, destroy)                               \
+    template <class... _Types>                                                                                         \
+    class _LIBCPP_TEMPLATE_VIS __dtor<__traits<_Types...>, destructible_trait>                                         \
+        : public __base<destructible_trait, _Types...> {                                                               \
+      using __base_type = __base<destructible_trait, _Types...>;                                                       \
+      using __index_t   = typename __base_type::__index_t;                                                             \
+                                                                                                                       \
+    public:                                                                                                            \
+      using __base_type::__base_type;                                                                                  \
+      using __base_type::operator=;                                                                                    \
+      _LIBCPP_HIDE_FROM_ABI __dtor(const __dtor&)            = default;                                                \
+      _LIBCPP_HIDE_FROM_ABI __dtor(__dtor&&)                 = default;                                                \
+      _LIBCPP_HIDE_FROM_ABI __dtor& operator=(const __dtor&) = default;                                                \
+      _LIBCPP_HIDE_FROM_ABI __dtor& operator=(__dtor&&)      = default;                                                \
+      destructor_definition;                                                                                           \
+                                                                                                                       \
+    protected:                                                                                                         \
+      destroy;                                                                                                         \
+    }
+
+_LIBCPP_VARIANT_DESTRUCTOR(
+    _Trait::_TriviallyAvailable,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~__dtor() = default,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __destroy() noexcept {
+      this->__index = __variant_npos<__index_t>;
+    } _LIBCPP_EAT_SEMICOLON);
+
+_LIBCPP_VARIANT_DESTRUCTOR(
+    _Trait::_Available,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~__dtor() { __destroy(); } _LIBCPP_EAT_SEMICOLON,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __destroy() noexcept {
+      if (!this->valueless_by_exception()) {
+        __visitation::__base::__visit_alt(
+            [](auto& __alt) noexcept {
+              using __alt_type = __remove_cvref_t<decltype(__alt)>;
+              __alt.~__alt_type();
+            },
+            *this);
+      }
+      this->__index = __variant_npos<__index_t>;
+    } _LIBCPP_EAT_SEMICOLON);
+
+_LIBCPP_VARIANT_DESTRUCTOR(_Trait::_Unavailable,
+                           _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~__dtor()                 = delete,
+                           _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __destroy() noexcept = delete);
+
+#  undef _LIBCPP_VARIANT_DESTRUCTOR
+
+template <class _Traits>
+class _LIBCPP_TEMPLATE_VIS __ctor : public __dtor<_Traits> {
+  using __base_type = __dtor<_Traits>;
+
+public:
+  using __base_type::__base_type;
+  using __base_type::operator=;
+
+protected:
+  template <class _Rhs>
+  _LIBCPP_HIDE_FROM_ABI static _LIBCPP_CONSTEXPR_SINCE_CXX20 void __generic_construct(__ctor& __lhs, _Rhs&& __rhs) {
+    __lhs.__destroy();
+    if (!__rhs.valueless_by_exception()) {
+      auto __rhs_index = __rhs.index();
+      __visitation::__base::__visit_alt_at(
+          __rhs_index,
+          [&__lhs](auto&& __rhs_alt) {
+            std::__construct_at(std::addressof(__lhs.__data),
+                                in_place_index<__decay_t<decltype(__rhs_alt)>::__index>,
+                                std::forward<decltype(__rhs_alt)>(__rhs_alt).__value);
+          },
+          std::forward<_Rhs>(__rhs));
+      __lhs.__index = __rhs_index;
+    }
+  }
+};
+
+template <class _Traits, _Trait = _Traits::__move_constructible_trait>
+class _LIBCPP_TEMPLATE_VIS __move_constructor;
+
+#  define _LIBCPP_VARIANT_MOVE_CONSTRUCTOR(move_constructible_trait, move_constructor_definition)                      \
+    template <class... _Types>                                                                                         \
+    class _LIBCPP_TEMPLATE_VIS __move_constructor<__traits<_Types...>, move_constructible_trait>                       \
+        : public __ctor<__traits<_Types...>> {                                                                         \
+      using __base_type = __ctor<__traits<_Types...>>;                                                                 \
+                                                                                                                       \
+    public:                                                                                                            \
+      using __base_type::__base_type;                                                                                  \
+      using __base_type::operator=;                                                                                    \
+                                                                                                                       \
+      _LIBCPP_HIDE_FROM_ABI __move_constructor(const __move_constructor&)            = default;                        \
+      _LIBCPP_HIDE_FROM_ABI ~__move_constructor()                                    = default;                        \
+      _LIBCPP_HIDE_FROM_ABI __move_constructor& operator=(const __move_constructor&) = default;                        \
+      _LIBCPP_HIDE_FROM_ABI __move_constructor& operator=(__move_constructor&&)      = default;                        \
+      move_constructor_definition;                                                                                     \
+    }
+
+_LIBCPP_VARIANT_MOVE_CONSTRUCTOR(
+    _Trait::_TriviallyAvailable,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __move_constructor(__move_constructor&& __that) = default);
+
+_LIBCPP_VARIANT_MOVE_CONSTRUCTOR(
+    _Trait::_Available,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __move_constructor(__move_constructor&& __that) noexcept(
+        __all<is_nothrow_move_constructible_v<_Types>...>::value)
+    : __move_constructor(__valueless_t{}) {
+      this->__generic_construct(*this, std::move(__that));
+    } _LIBCPP_EAT_SEMICOLON);
+
+_LIBCPP_VARIANT_MOVE_CONSTRUCTOR(
+    _Trait::_Unavailable,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __move_constructor(__move_constructor&&) = delete);
+
+#  undef _LIBCPP_VARIANT_MOVE_CONSTRUCTOR
+
+template <class _Traits, _Trait = _Traits::__copy_constructible_trait>
+class _LIBCPP_TEMPLATE_VIS __copy_constructor;
+
+#  define _LIBCPP_VARIANT_COPY_CONSTRUCTOR(copy_constructible_trait, copy_constructor_definition)                      \
+    template <class... _Types>                                                                                         \
+    class _LIBCPP_TEMPLATE_VIS __copy_constructor<__traits<_Types...>, copy_constructible_trait>                       \
+        : public __move_constructor<__traits<_Types...>> {                                                             \
+      using __base_type = __move_constructor<__traits<_Types...>>;                                                     \
+                                                                                                                       \
+    public:                                                                                                            \
+      using __base_type::__base_type;                                                                                  \
+      using __base_type::operator=;                                                                                    \
+                                                                                                                       \
+      _LIBCPP_HIDE_FROM_ABI __copy_constructor(__copy_constructor&&)                 = default;                        \
+      _LIBCPP_HIDE_FROM_ABI ~__copy_constructor()                                    = default;                        \
+      _LIBCPP_HIDE_FROM_ABI __copy_constructor& operator=(const __copy_constructor&) = default;                        \
+      _LIBCPP_HIDE_FROM_ABI __copy_constructor& operator=(__copy_constructor&&)      = default;                        \
+      copy_constructor_definition;                                                                                     \
+    }
+
+_LIBCPP_VARIANT_COPY_CONSTRUCTOR(
+    _Trait::_TriviallyAvailable,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __copy_constructor(const __copy_constructor& __that) = default);
+
+_LIBCPP_VARIANT_COPY_CONSTRUCTOR(
+    _Trait::_Available,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __copy_constructor(const __copy_constructor& __that)
+    : __copy_constructor(__valueless_t{}) { this->__generic_construct(*this, __that); } _LIBCPP_EAT_SEMICOLON);
+
+_LIBCPP_VARIANT_COPY_CONSTRUCTOR(
+    _Trait::_Unavailable,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __copy_constructor(const __copy_constructor&) = delete);
+
+#  undef _LIBCPP_VARIANT_COPY_CONSTRUCTOR
+
+template <class _Traits>
+class _LIBCPP_TEMPLATE_VIS __assignment : public __copy_constructor<_Traits> {
+  using __base_type = __copy_constructor<_Traits>;
+
+public:
+  using __base_type::__base_type;
+  using __base_type::operator=;
+
+  template <size_t _Ip, class... _Args>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 auto& __emplace(_Args&&... __args) {
+    this->__destroy();
+    std::__construct_at(std::addressof(this->__data), in_place_index<_Ip>, std::forward<_Args>(__args)...);
+    this->__index = _Ip;
+    return __access::__base::__get_alt<_Ip>(*this).__value;
+  }
+
+protected:
+  template <size_t _Ip, class _Tp, class _Arg>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __assign_alt(__alt<_Ip, _Tp>& __a, _Arg&& __arg) {
+    if (this->index() == _Ip) {
+      __a.__value = std::forward<_Arg>(__arg);
+    } else {
+      struct {
+        _LIBCPP_HIDDEN _LIBCPP_CONSTEXPR_SINCE_CXX20 void operator()(true_type) const {
+          __this->__emplace<_Ip>(std::forward<_Arg>(__arg));
+        }
+        _LIBCPP_HIDDEN _LIBCPP_CONSTEXPR_SINCE_CXX20 void operator()(false_type) const {
+          __this->__emplace<_Ip>(_Tp(std::forward<_Arg>(__arg)));
+        }
+        __assignment* __this;
+        _Arg&& __arg;
+      } __impl{this, std::forward<_Arg>(__arg)};
+      __impl(bool_constant < is_nothrow_constructible_v<_Tp, _Arg> || !is_nothrow_move_constructible_v < _Tp >> {});
+    }
+  }
+
+  template <class _That>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __generic_assign(_That&& __that) {
+    if (this->valueless_by_exception() && __that.valueless_by_exception()) {
+      // do nothing.
+    } else if (__that.valueless_by_exception()) {
+      this->__destroy();
+    } else {
+      __visitation::__base::__visit_alt_at(
+          __that.index(),
+          [this](auto& __this_alt, auto&& __that_alt) {
+            this->__assign_alt(__this_alt, std::forward<decltype(__that_alt)>(__that_alt).__value);
+          },
+          *this,
+          std::forward<_That>(__that));
+    }
+  }
+};
+
+template <class _Traits, _Trait = _Traits::__move_assignable_trait>
+class _LIBCPP_TEMPLATE_VIS __move_assignment;
+
+#  define _LIBCPP_VARIANT_MOVE_ASSIGNMENT(move_assignable_trait, move_assignment_definition)                           \
+    template <class... _Types>                                                                                         \
+    class _LIBCPP_TEMPLATE_VIS __move_assignment<__traits<_Types...>, move_assignable_trait>                           \
+        : public __assignment<__traits<_Types...>> {                                                                   \
+      using __base_type = __assignment<__traits<_Types...>>;                                                           \
+                                                                                                                       \
+    public:                                                                                                            \
+      using __base_type::__base_type;                                                                                  \
+      using __base_type::operator=;                                                                                    \
+                                                                                                                       \
+      _LIBCPP_HIDE_FROM_ABI __move_assignment(const __move_assignment&)            = default;                          \
+      _LIBCPP_HIDE_FROM_ABI __move_assignment(__move_assignment&&)                 = default;                          \
+      _LIBCPP_HIDE_FROM_ABI ~__move_assignment()                                   = default;                          \
+      _LIBCPP_HIDE_FROM_ABI __move_assignment& operator=(const __move_assignment&) = default;                          \
+      move_assignment_definition;                                                                                      \
+    }
+
+_LIBCPP_VARIANT_MOVE_ASSIGNMENT(_Trait::_TriviallyAvailable,
+                                _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __move_assignment& operator=(
+                                    __move_assignment&& __that) = default);
+
+_LIBCPP_VARIANT_MOVE_ASSIGNMENT(
+    _Trait::_Available,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __move_assignment&
+    operator=(__move_assignment&& __that) noexcept(
+        __all<(is_nothrow_move_constructible_v<_Types> && is_nothrow_move_assignable_v<_Types>)...>::value) {
+      this->__generic_assign(std::move(__that));
+      return *this;
+    } _LIBCPP_EAT_SEMICOLON);
+
+_LIBCPP_VARIANT_MOVE_ASSIGNMENT(
+    _Trait::_Unavailable,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __move_assignment& operator=(__move_assignment&&) = delete);
+
+#  undef _LIBCPP_VARIANT_MOVE_ASSIGNMENT
+
+template <class _Traits, _Trait = _Traits::__copy_assignable_trait>
+class _LIBCPP_TEMPLATE_VIS __copy_assignment;
+
+#  define _LIBCPP_VARIANT_COPY_ASSIGNMENT(copy_assignable_trait, copy_assignment_definition)                           \
+    template <class... _Types>                                                                                         \
+    class _LIBCPP_TEMPLATE_VIS __copy_assignment<__traits<_Types...>, copy_assignable_trait>                           \
+        : public __move_assignment<__traits<_Types...>> {                                                              \
+      using __base_type = __move_assignment<__traits<_Types...>>;                                                      \
+                                                                                                                       \
+    public:                                                                                                            \
+      using __base_type::__base_type;                                                                                  \
+      using __base_type::operator=;                                                                                    \
+                                                                                                                       \
+      _LIBCPP_HIDE_FROM_ABI __copy_assignment(const __copy_assignment&)       = default;                               \
+      _LIBCPP_HIDE_FROM_ABI __copy_assignment(__copy_assignment&&)            = default;                               \
+      _LIBCPP_HIDE_FROM_ABI ~__copy_assignment()                              = default;                               \
+      _LIBCPP_HIDE_FROM_ABI __copy_assignment& operator=(__copy_assignment&&) = default;                               \
+      copy_assignment_definition;                                                                                      \
+    }
+
+_LIBCPP_VARIANT_COPY_ASSIGNMENT(_Trait::_TriviallyAvailable,
+                                _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __copy_assignment& operator=(
+                                    const __copy_assignment& __that) = default);
+
+_LIBCPP_VARIANT_COPY_ASSIGNMENT(
+    _Trait::_Available,
+    _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __copy_assignment&
+    operator=(const __copy_assignment& __that) {
+      this->__generic_assign(__that);
+      return *this;
+    } _LIBCPP_EAT_SEMICOLON);
+
+_LIBCPP_VARIANT_COPY_ASSIGNMENT(_Trait::_Unavailable,
+                                _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 __copy_assignment& operator=(
+                                    const __copy_assignment&) = delete);
+
+#  undef _LIBCPP_VARIANT_COPY_ASSIGNMENT
+
+template <class... _Types>
+class _LIBCPP_TEMPLATE_VIS __impl : public __copy_assignment<__traits<_Types...>> {
+  using __base_type = __copy_assignment<__traits<_Types...>>;
+
+public:
+  using __base_type::__base_type; // get in_place_index_t constructor & friends
+  _LIBCPP_HIDE_FROM_ABI __impl(__impl const&)            = default;
+  _LIBCPP_HIDE_FROM_ABI __impl(__impl&&)                 = default;
+  _LIBCPP_HIDE_FROM_ABI __impl& operator=(__impl const&) = default;
+  _LIBCPP_HIDE_FROM_ABI __impl& operator=(__impl&&)      = default;
+
+  template <size_t _Ip, class _Arg>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __assign(_Arg&& __arg) {
+    this->__assign_alt(__access::__base::__get_alt<_Ip>(*this), std::forward<_Arg>(__arg));
+  }
+
+  inline _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void __swap(__impl& __that) {
+    if (this->valueless_by_exception() && __that.valueless_by_exception()) {
+      // do nothing.
+    } else if (this->index() == __that.index()) {
+      __visitation::__base::__visit_alt_at(
+          this->index(),
+          [](auto& __this_alt, auto& __that_alt) {
+            using std::swap;
+            swap(__this_alt.__value, __that_alt.__value);
+          },
+          *this,
+          __that);
+    } else {
+      __impl* __lhs = this;
+      __impl* __rhs = std::addressof(__that);
+      if (__lhs->__move_nothrow() && !__rhs->__move_nothrow()) {
+        std::swap(__lhs, __rhs);
+      }
+      __impl __tmp(std::move(*__rhs));
+#  ifndef _LIBCPP_HAS_NO_EXCEPTIONS
+      if constexpr (__all<is_nothrow_move_constructible_v<_Types>...>::value) {
+        this->__generic_construct(*__rhs, std::move(*__lhs));
+      } else {
+        // EXTENSION: When the move construction of `__lhs` into `__rhs` throws
+        // and `__tmp` is nothrow move constructible then we move `__tmp` back
+        // into `__rhs` and provide the strong exception safety guarantee.
+        try {
+          this->__generic_construct(*__rhs, std::move(*__lhs));
+        } catch (...) {
+          if (__tmp.__move_nothrow()) {
+            this->__generic_construct(*__rhs, std::move(__tmp));
+          }
+          throw;
+        }
+      }
+#  else
+      // this isn't consolidated with the `if constexpr` branch above due to
+      // `throw` being ill-formed with exceptions disabled even when discarded.
+      this->__generic_construct(*__rhs, std::move(*__lhs));
+#  endif
+      this->__generic_construct(*__lhs, std::move(__tmp));
+    }
+  }
+
+private:
+  constexpr inline _LIBCPP_HIDE_FROM_ABI bool __move_nothrow() const {
+    constexpr bool __results[] = {is_nothrow_move_constructible_v<_Types>...};
+    return this->valueless_by_exception() || __results[this->index()];
+  }
+};
+
+struct __no_narrowing_check {
+  template <class _Dest, class _Source>
+  using _Apply = __type_identity<_Dest>;
+};
+
+struct __narrowing_check {
+  template <class _Dest>
+  static auto __test_impl(_Dest (&&)[1]) -> __type_identity<_Dest>;
+  template <class _Dest, class _Source>
+  using _Apply _LIBCPP_NODEBUG = decltype(__test_impl<_Dest>({std::declval<_Source>()}));
+};
+
+template <class _Dest, class _Source>
+using __check_for_narrowing _LIBCPP_NODEBUG =
+    typename _If< is_arithmetic<_Dest>::value, __narrowing_check, __no_narrowing_check >::template _Apply<_Dest,
+                                                                                                          _Source>;
+
+template <class _Tp, size_t _Idx>
+struct __overload {
+  template <class _Up>
+  auto operator()(_Tp, _Up&&) const -> __check_for_narrowing<_Tp, _Up>;
+};
+
+template <class... _Bases>
+struct __all_overloads : _Bases... {
+  void operator()() const;
+  using _Bases::operator()...;
+};
+
+template <class _IdxSeq>
+struct __make_overloads_imp;
+
+template <size_t... _Idx>
+struct __make_overloads_imp<__tuple_indices<_Idx...> > {
+  template <class... _Types>
+  using _Apply _LIBCPP_NODEBUG = __all_overloads<__overload<_Types, _Idx>...>;
+};
+
+template <class... _Types>
+using _MakeOverloads _LIBCPP_NODEBUG =
+    typename __make_overloads_imp< __make_indices_imp<sizeof...(_Types), 0> >::template _Apply<_Types...>;
+
+template <class _Tp, class... _Types>
+using __best_match_t = typename invoke_result_t<_MakeOverloads<_Types...>, _Tp, _Tp>::type;
+
+} // namespace __variant_detail
+
+template <class _Visitor, class... _Vs, typename = void_t<decltype(std::__as_variant(std::declval<_Vs>()))...>>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr decltype(auto)
+visit(_Visitor&& __visitor, _Vs&&... __vs);
+
+#  if _LIBCPP_STD_VER >= 20
+template <class _Rp,
+          class _Visitor,
+          class... _Vs,
+          typename = void_t<decltype(std::__as_variant(std::declval<_Vs>()))...>>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr _Rp
+visit(_Visitor&& __visitor, _Vs&&... __vs);
+#  endif
+
+template <class... _Types>
+class _LIBCPP_TEMPLATE_VIS _LIBCPP_DECLSPEC_EMPTY_BASES variant
+    : private __sfinae_ctor_base< __all<is_copy_constructible_v<_Types>...>::value,
+                                  __all<is_move_constructible_v<_Types>...>::value>,
+      private __sfinae_assign_base<
+          __all<(is_copy_constructible_v<_Types> && is_copy_assignable_v<_Types>)...>::value,
+          __all<(is_move_constructible_v<_Types> && is_move_assignable_v<_Types>)...>::value> {
+  static_assert(0 < sizeof...(_Types), "variant must consist of at least one alternative.");
+
+  static_assert(__all<!is_array_v<_Types>...>::value, "variant can not have an array type as an alternative.");
+
+  static_assert(__all<!is_reference_v<_Types>...>::value, "variant can not have a reference type as an alternative.");
+
+  static_assert(__all<!is_void_v<_Types>...>::value, "variant can not have a void type as an alternative.");
+
+  using __first_type = variant_alternative_t<0, variant>;
+
+public:
+  using __trivially_relocatable =
+      conditional_t<_And<__libcpp_is_trivially_relocatable<_Types>...>::value, variant, void>;
+
+  template <bool _Dummy                                                                               = true,
+            enable_if_t<__dependent_type<is_default_constructible<__first_type>, _Dummy>::value, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI constexpr variant() noexcept(is_nothrow_default_constructible_v<__first_type>)
+      : __impl_(in_place_index<0>) {}
+
+  _LIBCPP_HIDE_FROM_ABI constexpr variant(const variant&) = default;
+  _LIBCPP_HIDE_FROM_ABI constexpr variant(variant&&)      = default;
+
+  template < class _Arg,
+             enable_if_t<!is_same_v<__remove_cvref_t<_Arg>, variant>, int>        = 0,
+             enable_if_t<!__is_inplace_type<__remove_cvref_t<_Arg>>::value, int>  = 0,
+             enable_if_t<!__is_inplace_index<__remove_cvref_t<_Arg>>::value, int> = 0,
+             class _Tp  = __variant_detail::__best_match_t<_Arg, _Types...>,
+             size_t _Ip = __find_detail::__find_unambiguous_index_sfinae<_Tp, _Types...>::value,
+             enable_if_t<is_constructible_v<_Tp, _Arg>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI constexpr variant(_Arg&& __arg) noexcept(is_nothrow_constructible_v<_Tp, _Arg>)
+      : __impl_(in_place_index<_Ip>, std::forward<_Arg>(__arg)) {}
+
+  template <size_t _Ip,
+            class... _Args,
+            class                                               = enable_if_t<(_Ip < sizeof...(_Types)), int>,
+            class _Tp                                           = variant_alternative_t<_Ip, variant<_Types...>>,
+            enable_if_t<is_constructible_v<_Tp, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr variant(in_place_index_t<_Ip>, _Args&&... __args) noexcept(
+      is_nothrow_constructible_v<_Tp, _Args...>)
+      : __impl_(in_place_index<_Ip>, std::forward<_Args>(__args)...) {}
+
+  template < size_t _Ip,
+             class _Up,
+             class... _Args,
+             enable_if_t<(_Ip < sizeof...(_Types)), int> = 0,
+             class _Tp                                   = variant_alternative_t<_Ip, variant<_Types...>>,
+             enable_if_t<is_constructible_v<_Tp, initializer_list<_Up>&, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr variant(
+      in_place_index_t<_Ip>,
+      initializer_list<_Up> __il,
+      _Args&&... __args) noexcept(is_nothrow_constructible_v<_Tp, initializer_list<_Up>&, _Args...>)
+      : __impl_(in_place_index<_Ip>, __il, std::forward<_Args>(__args)...) {}
+
+  template < class _Tp,
+             class... _Args,
+             size_t _Ip = __find_detail::__find_unambiguous_index_sfinae<_Tp, _Types...>::value,
+             enable_if_t<is_constructible_v<_Tp, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr variant(in_place_type_t<_Tp>, _Args&&... __args) noexcept(
+      is_nothrow_constructible_v<_Tp, _Args...>)
+      : __impl_(in_place_index<_Ip>, std::forward<_Args>(__args)...) {}
+
+  template < class _Tp,
+             class _Up,
+             class... _Args,
+             size_t _Ip = __find_detail::__find_unambiguous_index_sfinae<_Tp, _Types...>::value,
+             enable_if_t<is_constructible_v<_Tp, initializer_list<_Up>&, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI explicit constexpr variant(
+      in_place_type_t<_Tp>,
+      initializer_list<_Up> __il,
+      _Args&&... __args) noexcept(is_nothrow_constructible_v<_Tp, initializer_list< _Up>&, _Args...>)
+      : __impl_(in_place_index<_Ip>, __il, std::forward<_Args>(__args)...) {}
+
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 ~variant() = default;
+
+  _LIBCPP_HIDE_FROM_ABI constexpr variant& operator=(const variant&) = default;
+  _LIBCPP_HIDE_FROM_ABI constexpr variant& operator=(variant&&)      = default;
+
+  template < class _Arg,
+             enable_if_t<!is_same_v<__remove_cvref_t<_Arg>, variant>, int> = 0,
+             class _Tp  = __variant_detail::__best_match_t<_Arg, _Types...>,
+             size_t _Ip = __find_detail::__find_unambiguous_index_sfinae<_Tp, _Types...>::value,
+             enable_if_t<is_assignable_v<_Tp&, _Arg> && is_constructible_v<_Tp, _Arg>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 variant&
+  operator=(_Arg&& __arg) noexcept(is_nothrow_assignable_v<_Tp&, _Arg> && is_nothrow_constructible_v<_Tp, _Arg>) {
+    __impl_.template __assign<_Ip>(std::forward<_Arg>(__arg));
+    return *this;
+  }
+
+  template < size_t _Ip,
+             class... _Args,
+             enable_if_t<(_Ip < sizeof...(_Types)), int>         = 0,
+             class _Tp                                           = variant_alternative_t<_Ip, variant<_Types...>>,
+             enable_if_t<is_constructible_v<_Tp, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 _Tp& emplace(_Args&&... __args) {
+    return __impl_.template __emplace<_Ip>(std::forward<_Args>(__args)...);
+  }
+
+  template < size_t _Ip,
+             class _Up,
+             class... _Args,
+             enable_if_t<(_Ip < sizeof...(_Types)), int> = 0,
+             class _Tp                                   = variant_alternative_t<_Ip, variant<_Types...>>,
+             enable_if_t<is_constructible_v<_Tp, initializer_list<_Up>&, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 _Tp& emplace(initializer_list<_Up> __il, _Args&&... __args) {
+    return __impl_.template __emplace<_Ip>(__il, std::forward<_Args>(__args)...);
+  }
+
+  template < class _Tp,
+             class... _Args,
+             size_t _Ip = __find_detail::__find_unambiguous_index_sfinae<_Tp, _Types...>::value,
+             enable_if_t<is_constructible_v<_Tp, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 _Tp& emplace(_Args&&... __args) {
+    return __impl_.template __emplace<_Ip>(std::forward<_Args>(__args)...);
+  }
+
+  template < class _Tp,
+             class _Up,
+             class... _Args,
+             size_t _Ip = __find_detail::__find_unambiguous_index_sfinae<_Tp, _Types...>::value,
+             enable_if_t<is_constructible_v<_Tp, initializer_list<_Up>&, _Args...>, int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 _Tp& emplace(initializer_list<_Up> __il, _Args&&... __args) {
+    return __impl_.template __emplace<_Ip>(__il, std::forward<_Args>(__args)...);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr bool valueless_by_exception() const noexcept {
+    return __impl_.valueless_by_exception();
+  }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr size_t index() const noexcept { return __impl_.index(); }
+
+  template < bool _Dummy       = true,
+             enable_if_t< __all<(__dependent_type<is_move_constructible<_Types>, _Dummy>::value &&
+                                 __dependent_type<is_swappable<_Types>, _Dummy>::value)...>::value,
+                          int> = 0>
+  _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 void swap(variant& __that) noexcept(
+      __all<(is_nothrow_move_constructible_v<_Types> && is_nothrow_swappable_v<_Types>)...>::value) {
+    __impl_.__swap(__that.__impl_);
+  }
+
+#  if _LIBCPP_STD_VER >= 26 && defined(_LIBCPP_HAS_EXPLICIT_THIS_PARAMETER)
+  // Helper class to implement [variant.visit]/10
+  //   Constraints: The call to visit does not use an explicit template-argument-list
+  //   that begins with a type template-argument.
+  struct __variant_visit_barrier_tag {
+    _LIBCPP_HIDE_FROM_ABI explicit __variant_visit_barrier_tag() = default;
+  };
+
+  template <__variant_visit_barrier_tag = __variant_visit_barrier_tag{}, class _Self, class _Visitor>
+  _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) visit(this _Self&& __self, _Visitor&& __visitor) {
+    using _VariantT = _OverrideRef<_Self&&, _CopyConst<remove_reference_t<_Self>, variant>>;
+    return std::visit(std::forward<_Visitor>(__visitor), (_VariantT)__self);
+  }
+
+  template <class _Rp, class _Self, class _Visitor>
+  _LIBCPP_HIDE_FROM_ABI constexpr _Rp visit(this _Self&& __self, _Visitor&& __visitor) {
+    using _VariantT = _OverrideRef<_Self&&, _CopyConst<remove_reference_t<_Self>, variant>>;
+    return std::visit<_Rp>(std::forward<_Visitor>(__visitor), (_VariantT)__self);
+  }
+#  endif
+
+private:
+  __variant_detail::__impl<_Types...> __impl_;
+
+  friend struct __variant_detail::__access::__variant;
+  friend struct __variant_detail::__visitation::__variant;
+};
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool __holds_alternative(const variant<_Types...>& __v) noexcept {
+  return __v.index() == _Ip;
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool holds_alternative(const variant<_Types...>& __v) noexcept {
+  return std::__holds_alternative<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+template <size_t _Ip, class _Vp>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr auto&& __generic_get(_Vp&& __v) {
+  using __variant_detail::__access::__variant;
+  if (!std::__holds_alternative<_Ip>(__v)) {
+    __throw_bad_variant_access();
+  }
+  return __variant::__get_alt<_Ip>(std::forward<_Vp>(__v)).__value;
+}
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI
+_LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr variant_alternative_t<_Ip, variant<_Types...>>&
+get(variant<_Types...>& __v) {
+  static_assert(_Ip < sizeof...(_Types));
+  static_assert(!is_void_v<variant_alternative_t<_Ip, variant<_Types...>>>);
+  return std::__generic_get<_Ip>(__v);
+}
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI
+_LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr variant_alternative_t<_Ip, variant<_Types...>>&&
+get(variant<_Types...>&& __v) {
+  static_assert(_Ip < sizeof...(_Types));
+  static_assert(!is_void_v<variant_alternative_t<_Ip, variant<_Types...>>>);
+  return std::__generic_get<_Ip>(std::move(__v));
+}
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI
+_LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr const variant_alternative_t<_Ip, variant<_Types...>>&
+get(const variant<_Types...>& __v) {
+  static_assert(_Ip < sizeof...(_Types));
+  static_assert(!is_void_v<variant_alternative_t<_Ip, variant<_Types...>>>);
+  return std::__generic_get<_Ip>(__v);
+}
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI
+_LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr const variant_alternative_t<_Ip, variant<_Types...>>&&
+get(const variant<_Types...>&& __v) {
+  static_assert(_Ip < sizeof...(_Types));
+  static_assert(!is_void_v<variant_alternative_t<_Ip, variant<_Types...>>>);
+  return std::__generic_get<_Ip>(std::move(__v));
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr _Tp& get(variant<_Types...>& __v) {
+  static_assert(!is_void_v<_Tp>);
+  return std::get<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr _Tp&& get(variant<_Types...>&& __v) {
+  static_assert(!is_void_v<_Tp>);
+  return std::get<__find_exactly_one_t<_Tp, _Types...>::value>(std::move(__v));
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr const _Tp&
+get(const variant<_Types...>& __v) {
+  static_assert(!is_void_v<_Tp>);
+  return std::get<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr const _Tp&&
+get(const variant<_Types...>&& __v) {
+  static_assert(!is_void_v<_Tp>);
+  return std::get<__find_exactly_one_t<_Tp, _Types...>::value>(std::move(__v));
+}
+
+template <size_t _Ip, class _Vp>
+_LIBCPP_HIDE_FROM_ABI constexpr auto* __generic_get_if(_Vp* __v) noexcept {
+  using __variant_detail::__access::__variant;
+  return __v && std::__holds_alternative<_Ip>(*__v) ? std::addressof(__variant::__get_alt<_Ip>(*__v).__value) : nullptr;
+}
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr add_pointer_t<variant_alternative_t<_Ip, variant<_Types...>>>
+get_if(variant<_Types...>* __v) noexcept {
+  static_assert(_Ip < sizeof...(_Types));
+  static_assert(!is_void_v<variant_alternative_t<_Ip, variant<_Types...>>>);
+  return std::__generic_get_if<_Ip>(__v);
+}
+
+template <size_t _Ip, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr add_pointer_t<const variant_alternative_t<_Ip, variant<_Types...>>>
+get_if(const variant<_Types...>* __v) noexcept {
+  static_assert(_Ip < sizeof...(_Types));
+  static_assert(!is_void_v<variant_alternative_t<_Ip, variant<_Types...>>>);
+  return std::__generic_get_if<_Ip>(__v);
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr add_pointer_t<_Tp> get_if(variant<_Types...>* __v) noexcept {
+  static_assert(!is_void_v<_Tp>);
+  return std::get_if<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr add_pointer_t<const _Tp> get_if(const variant<_Types...>* __v) noexcept {
+  static_assert(!is_void_v<_Tp>);
+  return std::get_if<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+template <class _Operator>
+struct __convert_to_bool {
+  template <class _T1, class _T2>
+  _LIBCPP_HIDE_FROM_ABI constexpr bool operator()(_T1&& __t1, _T2&& __t2) const {
+    static_assert(is_convertible<decltype(_Operator{}(std::forward<_T1>(__t1), std::forward<_T2>(__t2))), bool>::value,
+                  "the relational operator does not return a type which is implicitly convertible to bool");
+    return _Operator{}(std::forward<_T1>(__t1), std::forward<_T2>(__t2));
+  }
+};
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool operator==(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  if (__lhs.index() != __rhs.index())
+    return false;
+  if (__lhs.valueless_by_exception())
+    return true;
+  return __variant::__visit_value_at(__lhs.index(), __convert_to_bool<equal_to<>>{}, __lhs, __rhs);
+}
+
+#  if _LIBCPP_STD_VER >= 20
+
+template <class... _Types>
+  requires(three_way_comparable<_Types> && ...)
+_LIBCPP_HIDE_FROM_ABI constexpr common_comparison_category_t<compare_three_way_result_t<_Types>...>
+operator<=>(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  using __result_t = common_comparison_category_t<compare_three_way_result_t<_Types>...>;
+  if (__lhs.valueless_by_exception() && __rhs.valueless_by_exception())
+    return strong_ordering::equal;
+  if (__lhs.valueless_by_exception())
+    return strong_ordering::less;
+  if (__rhs.valueless_by_exception())
+    return strong_ordering::greater;
+  if (auto __c = __lhs.index() <=> __rhs.index(); __c != 0)
+    return __c;
+  auto __three_way = []<class _Type>(const _Type& __v, const _Type& __w) -> __result_t { return __v <=> __w; };
+  return __variant::__visit_value_at(__lhs.index(), __three_way, __lhs, __rhs);
+}
+
+#  endif // _LIBCPP_STD_VER >= 20
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool operator!=(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  if (__lhs.index() != __rhs.index())
+    return true;
+  if (__lhs.valueless_by_exception())
+    return false;
+  return __variant::__visit_value_at(__lhs.index(), __convert_to_bool<not_equal_to<>>{}, __lhs, __rhs);
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool operator<(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  if (__rhs.valueless_by_exception())
+    return false;
+  if (__lhs.valueless_by_exception())
+    return true;
+  if (__lhs.index() < __rhs.index())
+    return true;
+  if (__lhs.index() > __rhs.index())
+    return false;
+  return __variant::__visit_value_at(__lhs.index(), __convert_to_bool<less<>>{}, __lhs, __rhs);
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool operator>(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  if (__lhs.valueless_by_exception())
+    return false;
+  if (__rhs.valueless_by_exception())
+    return true;
+  if (__lhs.index() > __rhs.index())
+    return true;
+  if (__lhs.index() < __rhs.index())
+    return false;
+  return __variant::__visit_value_at(__lhs.index(), __convert_to_bool<greater<>>{}, __lhs, __rhs);
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool operator<=(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  if (__lhs.valueless_by_exception())
+    return true;
+  if (__rhs.valueless_by_exception())
+    return false;
+  if (__lhs.index() < __rhs.index())
+    return true;
+  if (__lhs.index() > __rhs.index())
+    return false;
+  return __variant::__visit_value_at(__lhs.index(), __convert_to_bool<less_equal<>>{}, __lhs, __rhs);
+}
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr bool operator>=(const variant<_Types...>& __lhs, const variant<_Types...>& __rhs) {
+  using __variant_detail::__visitation::__variant;
+  if (__rhs.valueless_by_exception())
+    return true;
+  if (__lhs.valueless_by_exception())
+    return false;
+  if (__lhs.index() > __rhs.index())
+    return true;
+  if (__lhs.index() < __rhs.index())
+    return false;
+  return __variant::__visit_value_at(__lhs.index(), __convert_to_bool<greater_equal<>>{}, __lhs, __rhs);
+}
+
+template <class... _Vs>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr void __throw_if_valueless(_Vs&&... __vs) {
+  const bool __valueless = (... || std::__as_variant(__vs).valueless_by_exception());
+  if (__valueless) {
+    __throw_bad_variant_access();
+  }
+}
+
+template < class _Visitor, class... _Vs, typename>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr decltype(auto)
+visit(_Visitor&& __visitor, _Vs&&... __vs) {
+  using __variant_detail::__visitation::__variant;
+  std::__throw_if_valueless(std::forward<_Vs>(__vs)...);
+  return __variant::__visit_value(std::forward<_Visitor>(__visitor), std::forward<_Vs>(__vs)...);
+}
+
+#  if _LIBCPP_STD_VER >= 20
+template < class _Rp, class _Visitor, class... _Vs, typename>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_AVAILABILITY_THROW_BAD_VARIANT_ACCESS constexpr _Rp
+visit(_Visitor&& __visitor, _Vs&&... __vs) {
+  using __variant_detail::__visitation::__variant;
+  std::__throw_if_valueless(std::forward<_Vs>(__vs)...);
+  return __variant::__visit_value<_Rp>(std::forward<_Visitor>(__visitor), std::forward<_Vs>(__vs)...);
+}
+#  endif
+
+template <class... _Types>
+_LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX20 auto
+swap(variant<_Types...>& __lhs,
+     variant<_Types...>& __rhs) noexcept(noexcept(__lhs.swap(__rhs))) -> decltype(__lhs.swap(__rhs)) {
+  return __lhs.swap(__rhs);
+}
+
+template <class... _Types>
+struct _LIBCPP_TEMPLATE_VIS hash< __enable_hash_helper<variant<_Types...>, remove_const_t<_Types>...>> {
+  using argument_type = variant<_Types...>;
+  using result_type   = size_t;
+
+  _LIBCPP_HIDE_FROM_ABI result_type operator()(const argument_type& __v) const {
+    using __variant_detail::__visitation::__variant;
+    size_t __res =
+        __v.valueless_by_exception()
+            ? 299792458 // Random value chosen by the universe upon creation
+            : __variant::__visit_alt(
+                  [](const auto& __alt) {
+                    using __alt_type   = __remove_cvref_t<decltype(__alt)>;
+                    using __value_type = remove_const_t< typename __alt_type::__value_type>;
+                    return hash<__value_type>{}(__alt.__value);
+                  },
+                  __v);
+    return std::__hash_combine(__res, hash<size_t>{}(__v.index()));
+  }
+};
+
+// __unchecked_get is the same as std::get, except, it is UB to use it with the wrong
+// type whereas std::get will throw or returning nullptr. This makes it faster than
+// std::get.
+template <size_t _Ip, class _Vp>
+_LIBCPP_HIDE_FROM_ABI constexpr auto&& __unchecked_get(_Vp&& __v) noexcept {
+  using __variant_detail::__access::__variant;
+  return __variant::__get_alt<_Ip>(std::forward<_Vp>(__v)).__value;
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr auto&& __unchecked_get(const variant<_Types...>& __v) noexcept {
+  return std::__unchecked_get<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+template <class _Tp, class... _Types>
+_LIBCPP_HIDE_FROM_ABI constexpr auto&& __unchecked_get(variant<_Types...>& __v) noexcept {
+  return std::__unchecked_get<__find_exactly_one_t<_Tp, _Types...>::value>(__v);
+}
+
+#endif // _LIBCPP_STD_VER >= 17
+
+_LIBCPP_END_NAMESPACE_STD
+
+_LIBCPP_POP_MACROS
+
+#if !defined(_LIBCPP_REMOVE_TRANSITIVE_INCLUDES) && _LIBCPP_STD_VER <= 20
+#  include <exception>
+#  include <tuple>
+#  include <type_traits>
+#  include <typeinfo>
+#  include <utility>
+#endif
+
+#endif // _LIBCPP_VARIANT
